@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shoreline Analysis & Water Extraction Studio — Live Front Page</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #0c1f3a 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: all 0.15s ease;
+    }
+
+    nav a:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 22px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .hero-copy h2 {
+      font-size: 1.9rem;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-copy p {
+      color: var(--muted);
+      font-size: 0.96rem;
+      margin-bottom: 16px;
+    }
+
+    .stage-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .stage-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .stage-pill:hover, .stage-pill.active {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .stage-pill strong {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+
+    .stage-pill small {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .metric-box .val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: Consolas, monospace;
+    }
+
+    .metric-box .lbl {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .footage-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .footage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button, .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: #273549;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    button.success {
+      background: linear-gradient(135deg, #15803d, #16a34a);
+      border-color: #22c55e;
+      color: #ffffff;
+    }
+
+    .video-wrap {
+      position: relative;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-wrap video, .video-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Landsat Preset Gallery */
+    .lab-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .landsat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .landsat-card {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .landsat-card:hover {
+      border-color: #60a5fa;
+      transform: translateY(-2px);
+    }
+
+    .landsat-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    .landsat-card img {
+      width: 100%;
+      height: 112px;
+      object-fit: cover;
+      display: block;
+      background: #020617;
+    }
+
+    .landsat-card .info {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .landsat-card .badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .landsat-card h4 {
+      font-size: 0.85rem;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .landsat-card p {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+    }
+
+    .ctrl-group label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    select, input[type="range"] {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 0.84rem;
+    }
+
+    /* 4-Panel Output + Histogram */
+    .outputs-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1100px) {
+      .outputs-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .outputs-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: #0b1222;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-title span {
+      color: var(--accent);
+      font-family: Consolas, monospace;
+      font-size: 0.76rem;
+    }
+
+    .panel canvas {
+      width: 100%;
+      aspect-ratio: 260 / 180;
+      border-radius: 8px;
+      background: #020617;
+      image-rendering: pixelated;
+    }
+
+    .bottom-analytics {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .bottom-analytics { grid-template-columns: 1fr; }
+    }
+
+    #histCanvas {
+      width: 100%;
+      height: 220px;
+      background: #0b1222;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .stats-table {
+      background: #0b1222;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed rgba(51, 65, 85, 0.7);
+      padding-bottom: 6px;
+      font-size: 0.86rem;
+    }
+
+    .stat-row span:first-child { color: var(--muted); }
+    .stat-row span:last-child { font-family: Consolas, monospace; font-weight: 700; color: var(--accent); }
+
+    .dsas-showcase {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    @media (max-width: 950px) {
+      .dsas-showcase { grid-template-columns: 1fr; }
+    }
+
+    .dsas-showcase img {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 18px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>🌊 Shoreline Analysis &amp; Water Extraction Studio</h1>
+      <span>NDWI • MNDWI • Otsu • Multi-Otsu DP • DSAS</span>
+    </div>
+    <nav>
+      <a href="#footage">🎬 Real Footage</a>
+      <a href="#landsat-lab">🛰️ Predetermined Landsat Lab</a>
+      <a href="#dsas">📐 DSAS Output</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. HERO: REAL FOOTAGE OF THE TOOL & ALGOS WORKING -->
+    <section id="footage" class="hero">
+      <div class="card footage-box">
+        <div class="footage-header">
+          <div>
+            <span class="section-tag">Real Algorithm Execution Footage</span>
+            <h3 style="font-size:1.15rem;">Live Pipeline Capture: Landsat 1–4 Water Extraction &amp; DSAS</h3>
+          </div>
+          <div class="btn-row">
+            <button id="btnToggleVideo" class="primary" onclick="setMediaMode('mp4')">🎬 MP4 Video</button>
+            <button id="btnToggleGif" onclick="setMediaMode('gif')">🎞️ Animated GIF</button>
+          </div>
+        </div>
+
+        <div class="video-wrap">
+          <video id="algoVideo" controls autoplay loop muted playsinline>
+            <source src="media/algo_footage.mp4" type="video/mp4" />
+          </video>
+          <img id="algoGif" class="hidden" src="media/algo_footage.gif" alt="Real algorithm execution footage" />
+        </div>
+
+        <div class="btn-row" style="justify-content: space-between; font-size:0.82rem; color:var(--muted);">
+          <span>Captured directly from <code>shoreline_tools.py</code> + <code>el_quilish_dataset.py</code></span>
+          <span id="videoTimeNote">Click a stage card on the right to jump to that pipeline phase</span>
+        </div>
+      </div>
+
+      <div class="card hero-copy">
+        <span class="section-tag">Automated Coastal Remote Sensing</span>
+        <h2>Watch the Algorithms Extract Shorelines &amp; Measure Coastal Erosion</h2>
+        <p>
+          Real execution footage of our multispectral water-index engine, Otsu between-class variance
+          optimization, Dynamic Programming Multi-Otsu segmentation, and USGS DSAS transect analysis
+          across the Nile Delta (El-Quilish et al., 2023).
+        </p>
+
+        <div class="stage-pills">
+          <div class="stage-pill active" onclick="seekStage(0, this)">
+            <strong>1. Band Scan → MNDWI</strong>
+            <small>Green &amp; SWIR normalized ratio</small>
+          </div>
+          <div class="stage-pill" onclick="seekStage(3.1, this)">
+            <strong>2. Otsu Sweep &amp; Multi-Otsu</strong>
+            <small>Max σ²(t) + DP class cutoffs</small>
+          </div>
+          <div class="stage-pill" onclick="seekStage(6.1, this)">
+            <strong>3. Landsat 1→4 Stacking</strong>
+            <small>1972, 1978, 1982, 1988 contours</small>
+          </div>
+          <div class="stage-pill" onclick="seekStage(9.1, this)">
+            <strong>4. DSAS Transects &amp; Rates</strong>
+            <small>61 stations: EPR, LRR &amp; WLR</small>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="val">6 Presets</div>
+            <div class="lbl">Landsat 1, 2, 3, 4, 5 &amp; 8 Scenes</div>
+          </div>
+          <div class="metric-box">
+            <div class="val">-27.2 m/yr</div>
+            <div class="lbl">Damietta Apex Peak Erosion</div>
+          </div>
+          <div class="metric-box">
+            <div class="val">O(K · L²)</div>
+            <div class="lbl">Exact Dynamic Multi-Otsu</div>
+          </div>
+          <div class="metric-box">
+            <div class="val">61 Stations</div>
+            <div class="lbl">DSAS Perpendicular Transects</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INTERACTIVE PREDETERMINED LANDSAT PHOTO LAB -->
+    <section id="landsat-lab" class="card">
+      <div class="lab-header">
+        <div>
+          <span class="section-tag">Interactive Algorithm Workbench</span>
+          <h2 style="font-size:1.5rem;">Select a Predetermined Landsat Photo &amp; Apply the Algorithms Live</h2>
+          <p style="color:var(--muted); font-size:0.9rem; margin-top:4px;">
+            Choose any Landsat satellite scene below. The browser runs real NDWI/MNDWI math, Otsu variance maximization,
+            Multi-Otsu DP segmentation, and shoreline boundary vectorization directly on the scene's band arrays.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button class="primary" onclick="animatePipelineOnSelected()">▶ Watch Live Scan &amp; Otsu Sweep</button>
+          <button class="success" onclick="applyAlgorithmsToSelected()">⚡ Apply Instantly</button>
+        </div>
+      </div>
+
+      <!-- Predetermined Landsat Photos Grid -->
+      <div id="landsatGrid" class="landsat-grid"></div>
+
+      <!-- Algorithm Parameters Bar -->
+      <div class="controls-bar">
+        <div class="ctrl-group">
+          <label for="selIndex">Water Index:</label>
+          <select id="selIndex" onchange="applyAlgorithmsToSelected()">
+            <option value="MNDWI">MNDWI (Green - SWIR) / (Green + SWIR)</option>
+            <option value="NDWI">NDWI (Green - NIR) / (Green + NIR)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <label for="selThreshMode">Thresholding:</label>
+          <select id="selThreshMode" onchange="onThreshModeChange()">
+            <option value="otsu">Automatic Otsu (Max σ²)</option>
+            <option value="zero">Zero Threshold (t = 0.00)</option>
+            <option value="manual">Manual Threshold</option>
+          </select>
+          <input id="manualSlider" type="range" min="-0.80" max="0.80" step="0.01" value="0.00" oninput="onManualSlider()" />
+          <span id="manualVal" style="font-family:Consolas,monospace; min-width:52px;">t = 0.00</span>
+        </div>
+
+        <div class="ctrl-group">
+          <label for="selClasses">Multi-Otsu Classes (K):</label>
+          <select id="selClasses" onchange="applyAlgorithmsToSelected()">
+            <option value="2">2 Classes</option>
+            <option value="3" selected>3 Classes (Water / Sand / Land)</option>
+            <option value="4">4 Classes</option>
+            <option value="5">5 Classes</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 4 Visual Output Canvases -->
+      <div class="outputs-grid">
+        <div class="panel">
+          <div class="panel-title">1. Input Landsat Photo <span id="lblMissionTag">Landsat 4 TM</span></div>
+          <canvas id="cvInput" width="260" height="180"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-title">2. Water Index Heatmap <span id="lblIndexTag">MNDWI</span></div>
+          <canvas id="cvIndex" width="260" height="180"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-title">3. Water Mask &amp; Shoreline <span id="lblOtsuTag">t* = 0.000</span></div>
+          <canvas id="cvMask" width="260" height="180"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-title">4. Multi-Otsu Segmentation <span id="lblMultiTag">K = 3</span></div>
+          <canvas id="cvMulti" width="260" height="180"></canvas>
+        </div>
+      </div>
+
+      <!-- Histogram + Metrics -->
+      <div class="bottom-analytics">
+        <div>
+          <canvas id="histCanvas" width="760" height="220"></canvas>
+        </div>
+        <div class="stats-table">
+          <div class="stat-row"><span>Selected Scene</span><span id="stScene">-</span></div>
+          <div class="stat-row"><span>Resolution &amp; Uncertainty</span><span id="stRes">-</span></div>
+          <div class="stat-row"><span>Active Threshold (t)</span><span id="stThresh">-</span></div>
+          <div class="stat-row"><span>Water Coverage</span><span id="stWaterPct">-</span></div>
+          <div class="stat-row"><span>Shoreline Contour Pixels</span><span id="stContour">-</span></div>
+          <div class="stat-row"><span>Multi-Otsu DP Cutoffs</span><span id="stMulti">-</span></div>
+          <div class="stat-row"><span>Browser Compute Time</span><span id="stTime">-</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DSAS STUDY SUMMARY -->
+    <section id="dsas" class="card dsas-showcase">
+      <div>
+        <img src="el_quilish_2023_analysis_plot.png" alt="El-Quilish 2023 DSAS Analysis Plot" />
+      </div>
+      <div>
+        <span class="section-tag">Multi-Temporal DSAS Output</span>
+        <h2 style="font-size:1.45rem; margin-bottom:10px;">El-Quilish et al. (2023) — Damietta Promontory Case Study</h2>
+        <p style="color:var(--muted); font-size:0.92rem; margin-bottom:14px;">
+          Extracting shorelines across Landsat 1 MSS (1972), Landsat 2 MSS (1978), Landsat 3 MSS (1982),
+          and Landsat 4 TM (1988) enables USGS DSAS transect analysis across 15 km of Mediterranean coastline:
+        </p>
+        <div class="stats-table">
+          <div class="stat-row"><span>Baseline Length &amp; Spacing</span><span>15,000 m / 250 m</span></div>
+          <div class="stat-row"><span>Total Perpendicular Transects</span><span>61 Stations</span></div>
+          <div class="stat-row"><span>Promontory Tip Retreat</span><span>&gt; 420 m (1972–1988)</span></div>
+          <div class="stat-row"><span>Peak Erosion Rate (LRR)</span><span>-27.2 m/yr</span></div>
+          <div class="stat-row"><span>Ras El-Bar Groin Stabilization</span><span>+2.2 m/yr accretion</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Shoreline Analysis &amp; Water Extraction Studio • Powered by <code>shoreline_tools.py</code>, <code>landsat_presets.py</code>, and <code>gui_app.py</code>
+  </footer>
+
+  <!-- Pre-encoded Landsat band arrays so file:// mode works with zero CORS issues -->
+  <script src="landsat_presets/web_presets.js"></script>
+  <script>
+    // =========================================================================
+    // 1. REAL REMOTE SENSING & OTSU ALGORITHMS IN JAVASCRIPT
+    // =========================================================================
+    function decodeB64Bytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function computeIndexArray(greenU8, otherU8) {
+      const n = greenU8.length;
+      const idx = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const g = greenU8[i] / 255.0;
+        const b = otherU8[i] / 255.0;
+        const denom = g + b;
+        idx[i] = denom > 1e-6 ? (g - b) / denom : 0.0;
+      }
+      return idx;
+    }
+
+    function buildHistogram(idxArr, nbins = 128) {
+      let minV = 1, maxV = -1;
+      for (let i = 0; i < idxArr.length; i++) {
+        const v = idxArr[i];
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+      }
+      if (maxV - minV < 1e-6) { minV = -1; maxV = 1; }
+      const step = (maxV - minV) / nbins;
+      const hist = new Float64Array(nbins);
+      for (let i = 0; i < idxArr.length; i++) {
+        let b = Math.floor((idxArr[i] - minV) / step);
+        if (b < 0) b = 0;
+        if (b >= nbins) b = nbins - 1;
+        hist[b]++;
+      }
+      const prob = new Float64Array(nbins);
+      const centers = new Float64Array(nbins);
+      const total = idxArr.length;
+      for (let b = 0; b < nbins; b++) {
+        prob[b] = hist[b] / total;
+        centers[b] = minV + (b + 0.5) * step;
+      }
+      return { prob, centers, hist, minV, maxV };
+    }
+
+    function otsuThresholdWithCurve(idxArr, nbins = 128) {
+      const { prob, centers, hist, minV, maxV } = buildHistogram(idxArr, nbins);
+      const w0 = new Float64Array(nbins);
+      const m = new Float64Array(nbins);
+      let cw = 0, cm = 0;
+      for (let i = 0; i < nbins; i++) {
+        cw += prob[i];
+        cm += prob[i] * centers[i];
+        w0[i] = cw;
+        m[i] = cm;
+      }
+      const mt = cm;
+      const sb2 = new Float64Array(nbins);
+      let bestVal = -1, bestIdx = 0;
+      for (let i = 0; i < nbins; i++) {
+        const denom = w0[i] * (1.0 - w0[i]);
+        const val = denom > 1e-12 ? ((mt * w0[i] - m[i]) ** 2) / denom : 0.0;
+        sb2[i] = val;
+        if (val > bestVal) {
+          bestVal = val;
+          bestIdx = i;
+        }
+      }
+      return { threshold: centers[bestIdx], centers, hist, sb2, minV, maxV };
+    }
+
+    function multiOtsuDP(idxArr, classes = 3, nbins = 96) {
+      const { prob, centers } = buildHistogram(idxArr, nbins);
+      const L = nbins;
+      const P = new Float64Array(L + 1);
+      const S = new Float64Array(L + 1);
+      for (let i = 0; i < L; i++) {
+        P[i + 1] = P[i] + prob[i];
+        S[i + 1] = S[i] + prob[i] * centers[i];
+      }
+
+      const H = Array.from({ length: L }, () => new Float64Array(L));
+      for (let i = 0; i < L; i++) {
+        for (let j = i; j < L; j++) {
+          const w = P[j + 1] - P[i];
+          const s = S[j + 1] - S[i];
+          H[i][j] = w > 1e-12 ? (s * s) / w : 0.0;
+        }
+      }
+
+      const best = Array.from({ length: classes }, () => new Float64Array(L).fill(-Infinity));
+      const arg = Array.from({ length: classes }, () => new Int32Array(L));
+      for (let j = 0; j < L; j++) best[0][j] = H[0][j];
+
+      for (let k = 1; k < classes; k++) {
+        for (let j = k; j < L; j++) {
+          let maxScore = -Infinity, maxIdx = k - 1;
+          for (let prev = k - 1; prev < j; prev++) {
+            const cand = best[k - 1][prev] + H[prev + 1][j];
+            if (cand > maxScore) {
+              maxScore = cand;
+              maxIdx = prev;
+            }
+          }
+          best[k][j] = maxScore;
+          arg[k][j] = maxIdx;
+        }
+      }
+
+      const thresholds = [];
+      let j = L - 1;
+      for (let k = classes - 1; k > 0; k--) {
+        j = arg[k][j];
+        thresholds.push(centers[j]);
+      }
+      return thresholds.sort((a, b) => a - b);
+    }
+
+    // =========================================================================
+    // 2. COLORMAPS & CANVAS RENDERING
+    // =========================================================================
+    function cividisColor(t) {
+      // Smooth cividis-inspired perceptual ramp [0..1]
+      const c = Math.max(0, Math.min(1, t));
+      const r = Math.round(255 * (0.0 + 0.99 * Math.pow(c, 1.15)));
+      const g = Math.round(255 * (0.13 + 0.78 * c));
+      const b = Math.round(255 * (0.31 + 0.25 * Math.sin(Math.PI * c) - 0.15 * c));
+      return [Math.min(255, Math.max(0, r)), Math.min(255, Math.max(0, g)), Math.min(255, Math.max(0, b))];
+    }
+
+    const MULTI_PALETTE = [
+      [14, 116, 144],   // Class 0: Deep Water
+      [56, 189, 248],   // Class 1: Shallow / Plume
+      [212, 198, 158],  // Class 2: Wet Sand / Beach
+      [101, 163, 13],   // Class 3: Vegetation / Land
+      [148, 163, 184],  // Class 4: Urban / Bright
+    ];
+
+    let presets = window.LANDSAT_PRESETS || [];
+    let selectedPreset = presets[3] || presets[0];
+    let animTimer = null;
+
+    function setMediaMode(mode) {
+      const video = document.getElementById("algoVideo");
+      const gif = document.getElementById("algoGif");
+      const btnV = document.getElementById("btnToggleVideo");
+      const btnG = document.getElementById("btnToggleGif");
+      if (mode === "mp4") {
+        video.classList.remove("hidden");
+        gif.classList.add("hidden");
+        btnV.classList.add("primary");
+        btnG.classList.remove("primary");
+      } else {
+        gif.classList.remove("hidden");
+        video.classList.add("hidden");
+        btnG.classList.add("primary");
+        btnV.classList.remove("primary");
+      }
+    }
+
+    function seekStage(seconds, el) {
+      setMediaMode("mp4");
+      const video = document.getElementById("algoVideo");
+      video.currentTime = seconds;
+      video.play().catch(() => {});
+      document.querySelectorAll(".stage-pill").forEach(p => p.classList.remove("active"));
+      if (el) el.classList.add("active");
+    }
+
+    function renderPresetGrid() {
+      const grid = document.getElementById("landsatGrid");
+      grid.innerHTML = "";
+      presets.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "landsat-card" + (selectedPreset && p.id === selectedPreset.id ? " selected" : "");
+        card.onclick = () => selectPreset(p.id);
+        card.innerHTML = `
+          <img src="${p.previewDataUrl}" alt="${p.title}" />
+          <div class="info">
+            <div class="badge-row">
+              <span>${p.mission} ${p.sensor}</span>
+              <span>${Math.floor(p.year)} • ${p.resolution_m}m</span>
+            </div>
+            <h4>${p.location}</h4>
+            <p>${p.bands} (${p.recommended_index})</p>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function selectPreset(id) {
+      const found = presets.find(p => p.id === id);
+      if (!found) return;
+      selectedPreset = found;
+      document.getElementById("selIndex").value = found.recommended_index;
+      document.getElementById("selThreshMode").value = "otsu";
+      renderPresetGrid();
+      applyAlgorithmsToSelected();
+    }
+
+    function onThreshModeChange() {
+      applyAlgorithmsToSelected();
+    }
+
+    function onManualSlider() {
+      const v = parseFloat(document.getElementById("manualSlider").value);
+      document.getElementById("manualVal").textContent = `t = ${v >= 0 ? "+" : ""}${v.toFixed(2)}`;
+      document.getElementById("selThreshMode").value = "manual";
+      applyAlgorithmsToSelected();
+    }
+
+    function drawInputPhoto(preset) {
+      const cv = document.getElementById("cvInput");
+      const ctx = cv.getContext("2d");
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      img.src = preset.previewDataUrl;
+    }
+
+    function drawOutputs(preset, idxArr, thresh, multiCutoffs, otsuInfo, scanLimitRow = null) {
+      const W = preset.width, H = preset.height;
+      const maxRow = scanLimitRow === null ? H : scanLimitRow;
+
+      // 2. Water Index Heatmap
+      const cvIdx = document.getElementById("cvIndex");
+      const ctxIdx = cvIdx.getContext("2d");
+      const imgIdx = ctxIdx.createImageData(W, H);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const p = i * 4;
+          if (y < maxRow) {
+            const [r, g, b] = cividisColor((idxArr[i] + 1.0) * 0.5);
+            imgIdx.data[p] = r; imgIdx.data[p + 1] = g; imgIdx.data[p + 2] = b; imgIdx.data[p + 3] = 255;
+          } else if (y === maxRow) {
+            imgIdx.data[p] = 245; imgIdx.data[p + 1] = 158; imgIdx.data[p + 2] = 11; imgIdx.data[p + 3] = 255;
+          } else {
+            imgIdx.data[p] = 10; imgIdx.data[p + 1] = 16; imgIdx.data[p + 2] = 32; imgIdx.data[p + 3] = 255;
+          }
+        }
+      }
+      ctxIdx.putImageData(imgIdx, 0, 0);
+
+      // 3. Water Mask & Extracted Red Shoreline Boundary
+      const cvMask = document.getElementById("cvMask");
+      const ctxMask = cvMask.getContext("2d");
+      const imgMask = ctxMask.createImageData(W, H);
+      const mask = new Uint8Array(W * H);
+      let waterCount = 0;
+      for (let i = 0; i < W * H; i++) {
+        const isW = idxArr[i] > thresh ? 1 : 0;
+        mask[i] = isW;
+        if (isW) waterCount++;
+      }
+
+      let contourCount = 0;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const p = i * 4;
+          const isW = mask[i];
+          let isEdge = false;
+          if (isW && x > 0 && x < W - 1 && y > 0 && y < H - 1) {
+            if (!mask[i - 1] || !mask[i + 1] || !mask[i - W] || !mask[i + W]) {
+              isEdge = true;
+              contourCount++;
+            }
+          }
+          if (isEdge) {
+            imgMask.data[p] = 239; imgMask.data[p + 1] = 68; imgMask.data[p + 2] = 68; imgMask.data[p + 3] = 255;
+          } else if (isW) {
+            imgMask.data[p] = 14; imgMask.data[p + 1] = 148; imgMask.data[p + 2] = 228; imgMask.data[p + 3] = 255;
+          } else {
+            imgMask.data[p] = 216; imgMask.data[p + 1] = 204; imgMask.data[p + 2] = 176; imgMask.data[p + 3] = 255;
+          }
+        }
+      }
+      ctxMask.putImageData(imgMask, 0, 0);
+
+      // 4. Multi-Otsu Segmentation
+      const cvMulti = document.getElementById("cvMulti");
+      const ctxMulti = cvMulti.getContext("2d");
+      const imgMulti = ctxMulti.createImageData(W, H);
+      for (let i = 0; i < W * H; i++) {
+        const v = idxArr[i];
+        let cls = 0;
+        for (let k = 0; k < multiCutoffs.length; k++) {
+          if (v > multiCutoffs[k]) cls++;
+        }
+        const col = MULTI_PALETTE[Math.min(cls, MULTI_PALETTE.length - 1)];
+        const p = i * 4;
+        imgMulti.data[p] = col[0]; imgMulti.data[p + 1] = col[1]; imgMulti.data[p + 2] = col[2]; imgMulti.data[p + 3] = 255;
+      }
+      ctxMulti.putImageData(imgMulti, 0, 0);
+
+      // 5. Histogram + Otsu Variance Curve
+      drawHistogram(otsuInfo, thresh, multiCutoffs);
+
+      return { waterPct: (waterCount / (W * H)) * 100, contourCount };
+    }
+
+    function drawHistogram(otsuInfo, activeThresh, multiCutoffs) {
+      const cv = document.getElementById("histCanvas");
+      const ctx = cv.getContext("2d");
+      const W = cv.width, H = cv.height;
+      ctx.fillStyle = "#0b1222";
+      ctx.fillRect(0, 0, W, H);
+
+      const padL = 42, padR = 20, padT = 24, padB = 28;
+      const pw = W - padL - padR;
+      const ph = H - padT - padB;
+
+      const { centers, hist, sb2 } = otsuInfo;
+      let maxH = 1, maxSb = 1e-9;
+      for (let i = 0; i < hist.length; i++) {
+        if (hist[i] > maxH) maxH = hist[i];
+        if (sb2[i] > maxSb) maxSb = sb2[i];
+      }
+
+      const toX = v => padL + ((v + 1.0) / 2.0) * pw;
+
+      // Grid lines
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.25)";
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (ph * g) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+      }
+
+      // Bars
+      const bw = Math.max(2, pw / hist.length);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.50)";
+      for (let i = 0; i < hist.length; i++) {
+        const x = toX(centers[i]) - bw * 0.5;
+        const bh = (hist[i] / maxH) * ph;
+        ctx.fillRect(x, padT + ph - bh, bw, bh);
+      }
+
+      // Otsu variance curve
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i < centers.length; i++) {
+        const x = toX(centers[i]);
+        const y = padT + ph - (sb2[i] / maxSb) * ph * 0.92;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Multi-Otsu lines
+      multiCutoffs.forEach((mt, idx) => {
+        const x = toX(mt);
+        ctx.strokeStyle = idx % 2 === 0 ? "#22c55e" : "#a855f7";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+      });
+
+      // Active Otsu / manual threshold line
+      const tx = toX(activeThresh);
+      ctx.strokeStyle = "#ef4444";
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, padT + ph); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Labels
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.fillText("Index Histogram, Otsu Between-Class Variance (Orange), & Active Threshold (Red)", padL, 16);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px Consolas, monospace";
+      [-1.0, -0.5, 0.0, 0.5, 1.0].forEach(tick => {
+        ctx.fillText(tick.toFixed(1), toX(tick) - 10, H - 8);
+      });
+    }
+
+    function applyAlgorithmsToSelected() {
+      if (!selectedPreset) return;
+      if (animTimer) { clearInterval(animTimer); animTimer = null; }
+
+      const t0 = performance.now();
+      const green = decodeB64Bytes(selectedPreset.greenB64);
+      const other = decodeB64Bytes(selectedPreset.otherB64);
+      const idxArr = computeIndexArray(green, other);
+      const otsuInfo = otsuThresholdWithCurve(idxArr, 128);
+
+      const mode = document.getElementById("selThreshMode").value;
+      let thresh = otsuInfo.threshold;
+      if (mode === "zero") thresh = 0.0;
+      else if (mode === "manual") thresh = parseFloat(document.getElementById("manualSlider").value);
+
+      if (mode !== "manual") {
+        document.getElementById("manualSlider").value = thresh.toFixed(2);
+        document.getElementById("manualVal").textContent = `t = ${thresh >= 0 ? "+" : ""}${thresh.toFixed(2)}`;
+      }
+
+      const k = parseInt(document.getElementById("selClasses").value, 10);
+      const multiCutoffs = multiOtsuDP(idxArr, k, 96);
+
+      drawInputPhoto(selectedPreset);
+      const stats = drawOutputs(selectedPreset, idxArr, thresh, multiCutoffs, otsuInfo, null);
+      const dt = (performance.now() - t0).toFixed(1);
+
+      const indexName = document.getElementById("selIndex").value;
+      document.getElementById("lblMissionTag").textContent = `${selectedPreset.mission} (${Math.floor(selectedPreset.year)})`;
+      document.getElementById("lblIndexTag").textContent = indexName;
+      document.getElementById("lblOtsuTag").textContent = `t = ${thresh >= 0 ? "+" : ""}${thresh.toFixed(3)}`;
+      document.getElementById("lblMultiTag").textContent = `K = ${k}`;
+
+      document.getElementById("stScene").textContent = `${selectedPreset.mission} ${selectedPreset.sensor} (${Math.floor(selectedPreset.year)})`;
+      document.getElementById("stRes").textContent = `${selectedPreset.resolution_m} m (±${selectedPreset.uncertainty_m} m)`;
+      document.getElementById("stThresh").textContent = `${thresh >= 0 ? "+" : ""}${thresh.toFixed(4)} (${mode.toUpperCase()})`;
+      document.getElementById("stWaterPct").textContent = `${stats.waterPct.toFixed(1)} %`;
+      document.getElementById("stContour").textContent = `${stats.contourCount} px`;
+      document.getElementById("stMulti").textContent = multiCutoffs.map(v => (v >= 0 ? "+" : "") + v.toFixed(2)).join(", ");
+      document.getElementById("stTime").textContent = `${dt} ms`;
+    }
+
+    function animatePipelineOnSelected() {
+      if (!selectedPreset) return;
+      if (animTimer) { clearInterval(animTimer); animTimer = null; }
+
+      const green = decodeB64Bytes(selectedPreset.greenB64);
+      const other = decodeB64Bytes(selectedPreset.otherB64);
+      const idxArr = computeIndexArray(green, other);
+      const otsuInfo = otsuThresholdWithCurve(idxArr, 128);
+      const k = parseInt(document.getElementById("selClasses").value, 10);
+      const multiCutoffs = multiOtsuDP(idxArr, k, 96);
+      drawInputPhoto(selectedPreset);
+
+      let step = 0;
+      const totalScanSteps = 22;
+      const totalSweepSteps = 20;
+      const H = selectedPreset.height;
+
+      animTimer = setInterval(() => {
+        step++;
+        if (step <= totalScanSteps) {
+          const scanRow = Math.round((step / totalScanSteps) * H);
+          drawOutputs(selectedPreset, idxArr, -0.75, multiCutoffs, otsuInfo, scanRow);
+          document.getElementById("lblOtsuTag").textContent = `Scanning ${Math.round((step / totalScanSteps) * 100)}%`;
+        } else if (step <= totalScanSteps + totalSweepSteps) {
+          const p = (step - totalScanSteps) / totalSweepSteps;
+          const tSweep = -0.65 + p * (otsuInfo.threshold + 0.65);
+          drawOutputs(selectedPreset, idxArr, tSweep, multiCutoffs, otsuInfo, H);
+          document.getElementById("lblOtsuTag").textContent = `Sweeping t = ${tSweep >= 0 ? "+" : ""}${tSweep.toFixed(2)}`;
+        } else {
+          clearInterval(animTimer);
+          animTimer = null;
+          document.getElementById("selThreshMode").value = "otsu";
+          applyAlgorithmsToSelected();
+        }
+      }, 45);
+    }
+
+    // Initialize on page load
+    window.addEventListener("DOMContentLoaded", () => {
+      renderPresetGrid();
+      if (selectedPreset) {
+        selectPreset(selectedPreset.id);
+      }
+    });
+  </script>
+</body>
+</html>
