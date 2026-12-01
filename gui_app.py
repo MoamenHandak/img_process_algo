@@ -65,6 +65,9 @@ class ShorelineStudioApp(tk.Tk):
         self.current_water_mask = None
         self.current_green_band = None
         self.current_other_band = None
+        self.current_nir_band = None
+        self.current_swir_band = None
+        self.current_preview_rgb = None
         self.extracted_shorelines = []  # list of dicts: {'name', 'year', 'uncertainty', 'points'}
 
         # Predetermined Landsat presets & Front Page footage state
@@ -363,10 +366,10 @@ class ShorelineStudioApp(tk.Tk):
 
         self.lbl_front_meta.config(
             text=(
-                f"Mission: {meta['mission']} ({meta['sensor']}) | Year: {meta['year']:.1f}\n"
+                f"Mission: {meta['mission']} ({meta['sensor']}) | Date: {meta.get('date', int(meta['year']))}\n"
+                f"Scene ID: {meta.get('stac_item', meta['id'])}\n"
                 f"Location: {meta['location']}\n"
                 f"Resolution: {meta['resolution_m']} m (±{meta['uncertainty_m']} m) | {meta['bands']}\n"
-                f"Recommended Index: {meta['recommended_index']}\n"
                 f"{meta['description']}"
             )
         )
@@ -375,7 +378,10 @@ class ShorelineStudioApp(tk.Tk):
         data = lp.load_preset_bands(preset_id)
         meta = data["meta"]
         self.current_green_band = data["green"]
+        self.current_nir_band = data.get("nir")
+        self.current_swir_band = data.get("swir")
         self.current_other_band = data["other"]
+        self.current_preview_rgb = data.get("preview")
         self.var_index_type.set(meta["recommended_index"])
         self.var_thresh_method.set("otsu")
 
@@ -423,7 +429,7 @@ class ShorelineStudioApp(tk.Tk):
             ax.set_facecolor("#0f172a")
 
         self.ax_fl_rgb.imshow(data["preview"])
-        self.ax_fl_rgb.set_title(f"{meta['mission']} ({int(meta['year'])}) False-Color", color="#f8fafc", fontsize=9.5, fontweight="bold")
+        self.ax_fl_rgb.set_title(f"{meta['mission']} ({meta.get('date', int(meta['year']))}) Real Photo", color="#f8fafc", fontsize=9.5, fontweight="bold")
         self.ax_fl_rgb.axis("off")
 
         self.ax_fl_idx.imshow(idx_img, cmap="cividis", vmin=-1, vmax=1)
@@ -611,6 +617,9 @@ class ShorelineStudioApp(tk.Tk):
 
         self.current_green_band = np.clip(green, 0, 1)
         self.current_other_band = np.clip(swir, 0, 1)
+        self.current_nir_band = None
+        self.current_swir_band = None
+        self.current_preview_rgb = None
         self.lbl_band_info.config(text=f"Loaded Synthetic Coastal Scene ({W}x{H})")
         self.set_status("Generated synthetic coastal scene with curved shoreline.")
         self._compute_water_index_and_mask()
@@ -648,9 +657,13 @@ class ShorelineStudioApp(tk.Tk):
 
             if which == "green":
                 self.current_green_band = arr
+                self.current_preview_rgb = None
                 self.set_status(f"Loaded Green Band from {os.path.basename(path)}")
             else:
                 self.current_other_band = arr
+                self.current_nir_band = None
+                self.current_swir_band = None
+                self.current_preview_rgb = None
                 self.set_status(f"Loaded NIR/SWIR Band from {os.path.basename(path)}")
 
             self.lbl_band_info.config(
@@ -679,9 +692,11 @@ class ShorelineStudioApp(tk.Tk):
 
         idx_type = self.var_index_type.get()
         if idx_type == "NDWI":
-            self.current_water_index = st.ndwi(self.current_green_band, self.current_other_band)
+            band2 = self.current_nir_band if self.current_nir_band is not None else self.current_other_band
+            self.current_water_index = st.ndwi(self.current_green_band, band2)
         else:
-            self.current_water_index = st.mndwi(self.current_green_band, self.current_other_band)
+            band2 = self.current_swir_band if self.current_swir_band is not None else self.current_other_band
+            self.current_water_index = st.mndwi(self.current_green_band, band2)
 
         self._update_water_mask()
 
@@ -711,8 +726,12 @@ class ShorelineStudioApp(tk.Tk):
         self.ax_hist.clear()
         self.ax_mask.clear()
 
-        # 1. Band preview (composite or green)
-        if self.current_green_band is not None and self.current_other_band is not None:
+        # 1. Band preview (real satellite RGB or composite)
+        if self.current_preview_rgb is not None:
+            self.ax_bands.imshow(np.clip(self.current_preview_rgb, 0, 1))
+            self.ax_bands.set_title("Input Landsat Photo (RGB)", fontsize=10, fontweight="bold")
+            self.ax_bands.axis("off")
+        elif self.current_green_band is not None and self.current_other_band is not None:
             # False-color style: R=NIR/SWIR, G=Green, B=Green
             rgb = np.dstack([self.current_other_band, self.current_green_band, self.current_green_band])
             rgb = np.clip(rgb, 0, 1)
@@ -1458,10 +1477,10 @@ End-to-End Workflow:
 
     def _load_initial_demos(self):
         """Populate tabs with initial demo scenes on launch."""
-        self._apply_landsat_preset_by_id("landsat4_1988_damietta", auto_run_multi=True)
+        self._apply_landsat_preset_by_id("real_l8_2026_damietta", auto_run_multi=True)
         self._load_dsas_demo()
         self.notebook.select(self.tab_front)
-        self.set_status("Welcome to Shoreline Analysis Studio! Front Page live showcase & Landsat presets ready.")
+        self.set_status("Welcome to Shoreline Analysis Studio! Real USGS Landsat presets & live footage ready.")
 
 
 if __name__ == "__main__":

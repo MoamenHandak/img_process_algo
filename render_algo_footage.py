@@ -2,10 +2,10 @@
 render_algo_footage.py
 ----------------------
 Renders real execution footage of the Shoreline Analysis & Water Extraction Studio
-algorithms actually running on the Landsat 1-4 dataset:
-  1. Multispectral Landsat Band Scan -> NDWI / MNDWI Computation
+algorithms running on real NASA/USGS Landsat Collection 2 Level-2 scenes:
+  1. Real Landsat 8 OLI (2026) Damietta Promontory Scan -> MNDWI Computation
   2. Otsu Between-Class Variance Sweep + Shoreline Contour + Multi-Otsu DP
-  3. Multi-Epoch Landsat 1->2->3->4 Shoreline Stacking (Damietta Promontory)
+  3. Multi-Year Real Landsat Stacking (1988 L4 -> 2002 L7 -> 2005 L5 -> 2026 L8)
   4. USGS DSAS Perpendicular Transect Casting & EPR/LRR/WLR Rate Calculation
 
 Outputs:
@@ -72,25 +72,25 @@ def render_footage() -> tuple[str, str]:
     os.makedirs(MEDIA_DIR, exist_ok=True)
     lp.ensure_presets_generated()
 
-    # Load real Landsat presets and run real algorithms
-    l1 = lp.load_preset_bands("landsat1_1972_damietta")
-    l2 = lp.load_preset_bands("landsat2_1978_damietta")
-    l3 = lp.load_preset_bands("landsat3_1982_damietta")
-    l4 = lp.load_preset_bands("landsat4_1988_damietta")
+    # Load real Damietta Promontory Landsat time-series
+    l4_88 = lp.load_preset_bands("real_l4_1988_damietta")
+    l7_02 = lp.load_preset_bands("real_l7_2002_damietta")
+    l5_05 = lp.load_preset_bands("real_l5_2005_damietta")
+    l8_26 = lp.load_preset_bands("real_l8_2026_damietta")
 
-    l4_mndwi = st.mndwi(l4["green"], l4["other"])
-    l4_otsu = st.otsu_threshold(l4_mndwi)
-    l4_mask = l4_mndwi > l4_otsu
-    l4_multi = st.multi_otsu(l4_mndwi, classes=3, nbins=128)
-    l4_seg = np.digitize(l4_mndwi, bins=l4_multi)
+    # Run real algorithms on the real Landsat 8 Damietta scene
+    l8_mndwi = st.mndwi(l8_26["green"], l8_26["swir"])
+    l8_otsu = st.otsu_threshold(l8_mndwi)
+    l8_mask = l8_mndwi > l8_otsu
+    l8_multi = st.multi_otsu(l8_mndwi, classes=3, nbins=128)
+    l8_seg = np.digitize(l8_mndwi, bins=l8_multi)
 
-    # Extract real contour on L4
-    u8_mask = (l4_mask * 255).astype(np.uint8)
+    # Extract shoreline contours on L8
+    u8_mask = (l8_mask * 255).astype(np.uint8)
     contours, _ = cv2.findContours(u8_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    l4_contour = max(contours, key=len).squeeze() if contours else None
+    l8_contour = max(contours, key=len).squeeze() if contours else None
 
-    # Precompute Otsu variance curve
-    centers, hist, sb2 = _compute_otsu_curve(l4_mndwi, nbins=128)
+    centers, hist, sb2 = _compute_otsu_curve(l8_mndwi, nbins=128)
 
     # Run real DSAS on El-Quilish (2023) Landsat 1-4
     dsas = eq.run_el_quilish_analysis(spacing=250.0, length_sea=1800.0, length_land=100.0)
@@ -102,15 +102,16 @@ def render_footage() -> tuple[str, str]:
     n_transects = len(origins)
     stations = np.arange(n_transects) * dsas["spacing"]
 
-    # Preset summaries for Stage 3
+    # Real Damietta series contours for Stage 3
     series_scenes = [
-        ("Landsat 1 MSS (1972)", l1, st.ndwi(l1["green"], l1["other"])),
-        ("Landsat 2 MSS (1978)", l2, st.ndwi(l2["green"], l2["other"])),
-        ("Landsat 3 MSS (1982)", l3, st.ndwi(l3["green"], l3["other"])),
-        ("Landsat 4 TM (1988)", l4, l4_mndwi),
+        ("Landsat 4 TM (1988-01-11)", l4_88),
+        ("Landsat 7 ETM+ (2002-09-30)", l7_02),
+        ("Landsat 5 TM (2005-07-12)", l5_05),
+        ("Landsat 8 OLI (2026-08-23)", l8_26),
     ]
     series_contours = []
-    for title, sc, idx_arr in series_scenes:
+    for title, sc in series_scenes:
+        idx_arr = st.mndwi(sc["green"], sc["swir"])
         t = st.otsu_threshold(idx_arr)
         m = idx_arr > t
         cs, _ = cv2.findContours((m * 255).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
@@ -122,36 +123,36 @@ def render_footage() -> tuple[str, str]:
     fig = plt.figure(figsize=(W_PX / dpi, H_PX / dpi), dpi=dpi)
     fig.patch.set_facecolor("#020617")
 
-    H_img, W_img = l4_mndwi.shape
+    H_img, W_img = l8_mndwi.shape
     cmap_mndwi = plt.get_cmap("cividis")
 
     def add_hud(phase_idx: int, phase_name: str, detail: str):
-        fig.text(0.025, 0.945, "SHORELINE STUDIO  |  LIVE ALGORITHM EXECUTION",
+        fig.text(0.025, 0.945, "SHORELINE STUDIO  |  REAL USGS LANDSAT LIVE EXECUTION",
                  color="#38bdf8", fontsize=10, fontweight="bold")
         fig.text(0.025, 0.905, f"STAGE {phase_idx}/4: {phase_name}",
                  color="#f8fafc", fontsize=12.5, fontweight="bold")
         fig.text(0.975, 0.925, detail, color="#94a3b8", fontsize=9.5, ha="right", family="monospace")
 
     # ------------------------------------------------------------------
-    # STAGE 1 (36 frames = 3.0s): Band Ingestion & MNDWI Scan
+    # STAGE 1 (36 frames = 3.0s): Real Landsat 8 Band Ingestion & MNDWI Scan
     # ------------------------------------------------------------------
     n1 = 36
-    mndwi_norm = np.clip((l4_mndwi + 1.0) / 2.0, 0.0, 1.0)
+    mndwi_norm = np.clip((l8_mndwi + 1.0) / 2.0, 0.0, 1.0)
     mndwi_rgb = cmap_mndwi(mndwi_norm)[:, :, :3]
     for f in range(n1):
         fig.clf()
         prog = (f + 1) / n1
         scan_row = int(round(prog * H_img))
-        add_hud(1, "Landsat 4 TM Ingestion -> MNDWI Index", f"Processed: {scan_row}/{H_img} rows ({prog*100:3.0f}%)")
+        add_hud(1, "Real Landsat 8 Damietta -> MNDWI Index", f"Processed: {scan_row}/{H_img} rows ({prog*100:3.0f}%)")
 
         ax1 = fig.add_axes([0.04, 0.09, 0.44, 0.75])
         ax2 = fig.add_axes([0.52, 0.09, 0.44, 0.75])
 
-        left_img = l4["preview"].copy()
+        left_img = l8_26["preview"].copy()
         if scan_row < H_img:
             left_img[max(0, scan_row - 2):min(H_img, scan_row + 2), :] = [0.22, 0.74, 0.97]
         ax1.imshow(left_img)
-        _style_dark_ax(ax1, "Input: Landsat 4 TM (Green B2 + SWIR B5)")
+        _style_dark_ax(ax1, "Real Landsat 8 (2026-08-23) Damietta")
         ax1.axis("off")
 
         right_img = np.zeros_like(mndwi_rgb) + 0.06
@@ -169,36 +170,35 @@ def render_footage() -> tuple[str, str]:
     # STAGE 2 (36 frames = 3.0s): Otsu Threshold Sweep + Multi-Otsu DP
     # ------------------------------------------------------------------
     n2 = 36
-    sweep_vals = np.linspace(-0.65, 0.55, 22)
+    sweep_vals = np.linspace(-0.45, 0.55, 22)
     for f in range(n2):
         fig.clf()
         if f < 22:
             t_cur = float(sweep_vals[f])
             phase_label = "Otsu Between-Class Variance Sweep"
-            detail = f"Testing t = {t_cur:+.3f}  |  Otsu t* = {l4_otsu:+.3f}"
+            detail = f"Testing t = {t_cur:+.3f}  |  Otsu t* = {l8_otsu:+.3f}"
         elif f < 29:
-            t_cur = l4_otsu
-            phase_label = "Optimal Otsu Lock + Contour Extraction"
-            detail = f"Locked t* = {l4_otsu:+.3f}  |  Water = {(l4_mndwi > t_cur).mean()*100:.1f}%"
+            t_cur = l8_otsu
+            phase_label = "Optimal Otsu Lock + Shoreline Extraction"
+            detail = f"Locked t* = {l8_otsu:+.3f}  |  Water = {(l8_mndwi > t_cur).mean()*100:.1f}%"
         else:
-            t_cur = l4_otsu
+            t_cur = l8_otsu
             phase_label = "Multi-Otsu DP (3-Class Coastal Segmentation)"
-            detail = f"DP Cutoffs: T1={l4_multi[0]:+.2f}, T2={l4_multi[1]:+.2f}"
+            detail = f"DP Cutoffs: T1={l8_multi[0]:+.2f}, T2={l8_multi[1]:+.2f}"
 
         add_hud(2, phase_label, detail)
 
         ax1 = fig.add_axes([0.06, 0.12, 0.42, 0.70])
         ax2 = fig.add_axes([0.53, 0.09, 0.43, 0.75])
 
-        # Histogram + variance curve
-        _style_dark_ax(ax1, "MNDWI Histogram & Otsu Variance")
+        _style_dark_ax(ax1, "Real MNDWI Histogram & Otsu Variance")
         ax1.bar(centers, hist / max(hist.max(), 1), width=(centers[1] - centers[0]),
                 color="#38bdf8", alpha=0.45, label="Pixel Density")
         mask_curve = centers <= t_cur if f < 22 else np.ones_like(centers, dtype=bool)
         ax1.plot(centers[mask_curve], sb2[mask_curve] / max(sb2.max(), 1e-9),
                  color="#f59e0b", linewidth=2.2, label="sigma_b^2(t)")
         if f >= 29:
-            for ti, mt in enumerate(l4_multi, 1):
+            for ti, mt in enumerate(l8_multi, 1):
                 ax1.axvline(mt, color="#22c55e" if ti == 1 else "#a855f7", linestyle="--", linewidth=2,
                             label=f"T{ti}={mt:+.2f}")
         else:
@@ -206,30 +206,29 @@ def render_footage() -> tuple[str, str]:
         ax1.set_xlim(-0.85, 0.85)
         ax1.set_ylim(0, 1.12)
         ax1.set_xlabel("MNDWI Value", color="#94a3b8", fontsize=8.5)
-        ax1.legend(loc="upper right", fontsize=7.5, facecolor="#1e293b", edgecolor="#334155", labelcolor="#f8fafc")
+        ax1.legend(loc="upper left", fontsize=7.5, facecolor="#1e293b", edgecolor="#334155", labelcolor="#f8fafc")
         ax1.grid(True, linestyle=":", alpha=0.25, color="#64748b")
 
-        # Right panel: live mask or multi-otsu segmentation
         if f < 29:
-            cur_mask = l4_mndwi > t_cur
+            cur_mask = l8_mndwi > t_cur
             mask_rgb = np.zeros((H_img, W_img, 3), dtype=np.float32)
             mask_rgb[cur_mask] = [0.05, 0.55, 0.90]
             mask_rgb[~cur_mask] = [0.82, 0.76, 0.62]
             ax2.imshow(mask_rgb)
-            if f >= 22 and l4_contour is not None:
-                ax2.plot(l4_contour[:, 0], l4_contour[:, 1], color="#ef4444", linewidth=2.2)
-            _style_dark_ax(ax2, "Live Binary Water Mask & Shoreline" if f >= 22 else "Live Thresholding Preview")
+            if f >= 22 and l8_contour is not None:
+                ax2.plot(l8_contour[:, 0], l8_contour[:, 1], color="#ef4444", linewidth=2.0)
+            _style_dark_ax(ax2, "Extracted Water Mask & Shoreline" if f >= 22 else "Live Thresholding Preview")
         else:
-            ax2.imshow(l4_seg, cmap="viridis")
-            if l4_contour is not None:
-                ax2.plot(l4_contour[:, 0], l4_contour[:, 1], color="#ef4444", linewidth=1.8)
-            _style_dark_ax(ax2, "Multi-Otsu 3-Class (Water / Wet Sand / Land)")
+            ax2.imshow(l8_seg, cmap="viridis")
+            if l8_contour is not None:
+                ax2.plot(l8_contour[:, 0], l8_contour[:, 1], color="#ef4444", linewidth=1.6)
+            _style_dark_ax(ax2, "Multi-Otsu 3-Class (Land / Coast / Sea)")
         ax2.axis("off")
 
         frames.append(_fig_to_rgb(fig))
 
     # ------------------------------------------------------------------
-    # STAGE 3 (36 frames = 3.0s): Multi-Mission Landsat 1->2->3->4 Stacking
+    # STAGE 3 (36 frames = 3.0s): Real Multi-Year Landsat Damietta 1988->2026
     # ------------------------------------------------------------------
     n3 = 36
     epoch_colors = ["#38bdf8", "#22d3ee", "#f59e0b", "#ef4444"]
@@ -237,18 +236,18 @@ def render_footage() -> tuple[str, str]:
         fig.clf()
         epoch_idx = min(3, f // 9)
         title_e, prev_e, idx_e, t_e, mask_e, cont_e = series_contours[epoch_idx]
-        add_hud(3, "Multi-Temporal Landsat 1 -> 4 Stacking", f"Active Scene: {title_e} (t*={t_e:+.2f})")
+        add_hud(3, "Multi-Year Real Damietta Series (1988 -> 2026)", f"Scene: {title_e} (t*={t_e:+.2f})")
 
         ax1 = fig.add_axes([0.04, 0.09, 0.44, 0.75])
         ax2 = fig.add_axes([0.54, 0.12, 0.42, 0.70])
 
         ax1.imshow(prev_e)
         if cont_e is not None:
-            ax1.plot(cont_e[:, 0], cont_e[:, 1], color=epoch_colors[epoch_idx], linewidth=2.2)
-        _style_dark_ax(ax1, f"{title_e} + Extracted Shoreline")
+            ax1.plot(cont_e[:, 0], cont_e[:, 1], color=epoch_colors[epoch_idx], linewidth=1.8)
+        _style_dark_ax(ax1, f"{title_e} + Otsu Shoreline")
         ax1.axis("off")
 
-        _style_dark_ax(ax2, "Damietta Promontory Retreat (1972 -> 1988)")
+        _style_dark_ax(ax2, "El-Quilish Damietta Evolution (1972 -> 1988)")
         ax2.plot(baseline[:, 0], baseline[:, 1], color="#f8fafc", linewidth=2.0, label="Baseline")
         for k in range(epoch_idx + 1):
             sh = shorelines[k]
@@ -318,7 +317,6 @@ def render_footage() -> tuple[str, str]:
 
     plt.close(fig)
 
-    # Save GIF (works directly in Tkinter and as universal fallback)
     gif_path = os.path.join(MEDIA_DIR, "algo_footage.gif")
     pil_frames = [Image.fromarray(fr).quantize(colors=256, method=Image.Quantize.FASTOCTREE) for fr in frames]
     pil_frames[0].save(
@@ -330,7 +328,6 @@ def render_footage() -> tuple[str, str]:
         optimize=False,
     )
 
-    # Save raw mp4v first, then transcode to H.264 if local ffmpeg is available
     raw_mp4 = os.path.join(MEDIA_DIR, "_raw_algo_footage.mp4")
     mp4_path = os.path.join(MEDIA_DIR, "algo_footage.mp4")
     writer = cv2.VideoWriter(raw_mp4, cv2.VideoWriter_fourcc(*"mp4v"), FPS, (W_PX, H_PX))

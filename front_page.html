@@ -421,10 +421,10 @@
 
     .panel canvas {
       width: 100%;
-      aspect-ratio: 260 / 180;
+      aspect-ratio: 360 / 240;
       border-radius: 8px;
       background: #020617;
-      image-rendering: pixelated;
+      image-rendering: auto;
     }
 
     .bottom-analytics {
@@ -565,8 +565,8 @@
 
         <div class="metrics-grid">
           <div class="metric-box">
-            <div class="val">6 Presets</div>
-            <div class="lbl">Landsat 1, 2, 3, 4, 5 &amp; 8 Scenes</div>
+            <div class="val">6 Real Scenes</div>
+            <div class="lbl">USGS Landsat 4, 5, 7, 8 &amp; 9</div>
           </div>
           <div class="metric-box">
             <div class="val">-27.2 m/yr</div>
@@ -577,8 +577,8 @@
             <div class="lbl">Exact Dynamic Multi-Otsu</div>
           </div>
           <div class="metric-box">
-            <div class="val">61 Stations</div>
-            <div class="lbl">DSAS Perpendicular Transects</div>
+            <div class="val">30 m SR</div>
+            <div class="lbl">Real Surface Reflectance Bands</div>
           </div>
         </div>
       </div>
@@ -639,20 +639,20 @@
       <!-- 4 Visual Output Canvases -->
       <div class="outputs-grid">
         <div class="panel">
-          <div class="panel-title">1. Input Landsat Photo <span id="lblMissionTag">Landsat 4 TM</span></div>
-          <canvas id="cvInput" width="260" height="180"></canvas>
+          <div class="panel-title">1. Input Landsat Photo <span id="lblMissionTag">Landsat 8 OLI</span></div>
+          <canvas id="cvInput" width="360" height="240"></canvas>
         </div>
         <div class="panel">
           <div class="panel-title">2. Water Index Heatmap <span id="lblIndexTag">MNDWI</span></div>
-          <canvas id="cvIndex" width="260" height="180"></canvas>
+          <canvas id="cvIndex" width="360" height="240"></canvas>
         </div>
         <div class="panel">
           <div class="panel-title">3. Water Mask &amp; Shoreline <span id="lblOtsuTag">t* = 0.000</span></div>
-          <canvas id="cvMask" width="260" height="180"></canvas>
+          <canvas id="cvMask" width="360" height="240"></canvas>
         </div>
         <div class="panel">
           <div class="panel-title">4. Multi-Otsu Segmentation <span id="lblMultiTag">K = 3</span></div>
-          <canvas id="cvMulti" width="260" height="180"></canvas>
+          <canvas id="cvMulti" width="360" height="240"></canvas>
         </div>
       </div>
 
@@ -663,6 +663,7 @@
         </div>
         <div class="stats-table">
           <div class="stat-row"><span>Selected Scene</span><span id="stScene">-</span></div>
+          <div class="stat-row"><span>USGS Scene ID</span><span id="stSceneId">-</span></div>
           <div class="stat-row"><span>Resolution &amp; Uncertainty</span><span id="stRes">-</span></div>
           <div class="stat-row"><span>Active Threshold (t)</span><span id="stThresh">-</span></div>
           <div class="stat-row"><span>Water Coverage</span><span id="stWaterPct">-</span></div>
@@ -1085,13 +1086,20 @@
       });
     }
 
+    function getSelectedBandBytes(preset, indexName) {
+      if (indexName === "NDWI" && preset.nirB64) return decodeB64Bytes(preset.nirB64);
+      if (preset.swirB64) return decodeB64Bytes(preset.swirB64);
+      return decodeB64Bytes(preset.otherB64);
+    }
+
     function applyAlgorithmsToSelected() {
       if (!selectedPreset) return;
       if (animTimer) { clearInterval(animTimer); animTimer = null; }
 
       const t0 = performance.now();
+      const indexName = document.getElementById("selIndex").value;
       const green = decodeB64Bytes(selectedPreset.greenB64);
-      const other = decodeB64Bytes(selectedPreset.otherB64);
+      const other = getSelectedBandBytes(selectedPreset, indexName);
       const idxArr = computeIndexArray(green, other);
       const otsuInfo = otsuThresholdWithCurve(idxArr, 128);
 
@@ -1112,13 +1120,13 @@
       const stats = drawOutputs(selectedPreset, idxArr, thresh, multiCutoffs, otsuInfo, null);
       const dt = (performance.now() - t0).toFixed(1);
 
-      const indexName = document.getElementById("selIndex").value;
-      document.getElementById("lblMissionTag").textContent = `${selectedPreset.mission} (${Math.floor(selectedPreset.year)})`;
+      document.getElementById("lblMissionTag").textContent = `${selectedPreset.mission} (${selectedPreset.date || Math.floor(selectedPreset.year)})`;
       document.getElementById("lblIndexTag").textContent = indexName;
       document.getElementById("lblOtsuTag").textContent = `t = ${thresh >= 0 ? "+" : ""}${thresh.toFixed(3)}`;
       document.getElementById("lblMultiTag").textContent = `K = ${k}`;
 
-      document.getElementById("stScene").textContent = `${selectedPreset.mission} ${selectedPreset.sensor} (${Math.floor(selectedPreset.year)})`;
+      document.getElementById("stScene").textContent = `${selectedPreset.mission} ${selectedPreset.sensor} (${selectedPreset.date || Math.floor(selectedPreset.year)})`;
+      document.getElementById("stSceneId").textContent = selectedPreset.stac_item || selectedPreset.id;
       document.getElementById("stRes").textContent = `${selectedPreset.resolution_m} m (±${selectedPreset.uncertainty_m} m)`;
       document.getElementById("stThresh").textContent = `${thresh >= 0 ? "+" : ""}${thresh.toFixed(4)} (${mode.toUpperCase()})`;
       document.getElementById("stWaterPct").textContent = `${stats.waterPct.toFixed(1)} %`;
@@ -1131,8 +1139,9 @@
       if (!selectedPreset) return;
       if (animTimer) { clearInterval(animTimer); animTimer = null; }
 
+      const indexName = document.getElementById("selIndex").value;
       const green = decodeB64Bytes(selectedPreset.greenB64);
-      const other = decodeB64Bytes(selectedPreset.otherB64);
+      const other = getSelectedBandBytes(selectedPreset, indexName);
       const idxArr = computeIndexArray(green, other);
       const otsuInfo = otsuThresholdWithCurve(idxArr, 128);
       const k = parseInt(document.getElementById("selClasses").value, 10);
