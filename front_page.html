@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shoreline Analysis & Water Extraction Studio — Live Front Page</title>
+  <link rel="stylesheet" href="web_vendor/leaflet/leaflet.css" />
   <style>
     :root {
       --bg: #020617;
@@ -31,8 +32,8 @@
     header {
       position: sticky;
       top: 0;
-      z-index: 50;
-      background: rgba(2, 6, 23, 0.88);
+      z-index: 1000;
+      background: rgba(2, 6, 23, 0.90);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       padding: 14px 28px;
@@ -43,466 +44,205 @@
       gap: 12px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand h1 {
-      font-size: 1.2rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; }
     .brand span {
-      font-size: 0.78rem;
-      color: var(--accent);
+      font-size: 0.78rem; color: var(--accent);
       background: rgba(56, 189, 248, 0.12);
       border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-weight: 600;
+      padding: 3px 9px; border-radius: 999px; font-weight: 600;
     }
 
-    nav {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
     nav a {
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 0.88rem;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 8px;
-      transition: all 0.15s ease;
+      color: var(--muted); text-decoration: none; font-size: 0.87rem;
+      font-weight: 600; padding: 6px 12px; border-radius: 8px; transition: all 0.15s ease;
     }
-
-    nav a:hover {
-      color: var(--text);
-      background: var(--surface-2);
-    }
+    nav a:hover { color: var(--text); background: var(--surface-2); }
 
     main {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 28px 22px 60px;
-      display: flex;
-      flex-direction: column;
-      gap: 34px;
+      max-width: 1320px; margin: 0 auto; padding: 28px 22px 60px;
+      display: flex; flex-direction: column; gap: 34px;
     }
 
     .hero {
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 22px;
-      align-items: stretch;
+      display: grid; grid-template-columns: 1.45fr 1fr; gap: 22px; align-items: stretch;
     }
-
-    @media (max-width: 980px) {
-      .hero { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 980px) { .hero { grid-template-columns: 1fr; } }
 
     .card {
       background: rgba(15, 23, 42, 0.92);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 16px; padding: 20px;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
     }
 
     .section-tag {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent);
-      margin-bottom: 8px;
+      display: inline-block; font-size: 0.75rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 8px;
     }
 
-    .hero-copy h2 {
-      font-size: 1.9rem;
-      line-height: 1.2;
-      margin-bottom: 12px;
-      letter-spacing: -0.02em;
-    }
+    .hero-copy h2 { font-size: 1.85rem; line-height: 1.2; margin-bottom: 12px; letter-spacing: -0.02em; }
+    .hero-copy p { color: var(--muted); font-size: 0.95rem; margin-bottom: 16px; }
 
-    .hero-copy p {
-      color: var(--muted);
-      font-size: 0.96rem;
-      margin-bottom: 16px;
-    }
-
-    .stage-pills {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin: 14px 0 18px;
-    }
-
+    .stage-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 18px; }
     .stage-pill {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      cursor: pointer;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; cursor: pointer;
       transition: border-color 0.15s ease, transform 0.12s ease;
     }
+    .stage-pill:hover, .stage-pill.active { border-color: var(--accent); transform: translateY(-1px); }
+    .stage-pill strong { display: block; font-size: 0.84rem; color: var(--text); }
+    .stage-pill small { color: var(--muted); font-size: 0.76rem; }
 
-    .stage-pill:hover, .stage-pill.active {
-      border-color: var(--accent);
-      transform: translateY(-1px);
-    }
-
-    .stage-pill strong {
-      display: block;
-      font-size: 0.84rem;
-      color: var(--text);
-    }
-
-    .stage-pill small {
-      color: var(--muted);
-      font-size: 0.76rem;
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .metric-box {
-      background: rgba(30, 41, 59, 0.65);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+      background: rgba(30, 41, 59, 0.65); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
     }
+    .metric-box .val { font-size: 1.15rem; font-weight: 700; color: var(--accent); font-family: Consolas, monospace; }
+    .metric-box .lbl { font-size: 0.76rem; color: var(--muted); }
 
-    .metric-box .val {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--accent);
-      font-family: Consolas, monospace;
-    }
-
-    .metric-box .lbl {
-      font-size: 0.76rem;
-      color: var(--muted);
-    }
-
-    .footage-box {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .footage-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .footage-box { display: flex; flex-direction: column; gap: 12px; }
+    .footage-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     button, .btn {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 13px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 13px; font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
     }
-
-    button:hover {
-      border-color: var(--accent);
-      background: #273549;
-    }
-
-    button.primary {
-      background: linear-gradient(135deg, #0284c7, #0ea5e9);
-      border-color: #38bdf8;
-      color: #ffffff;
-    }
-
-    button.primary:hover {
-      filter: brightness(1.08);
-    }
-
-    button.success {
-      background: linear-gradient(135deg, #15803d, #16a34a);
-      border-color: #22c55e;
-      color: #ffffff;
-    }
+    button:hover { border-color: var(--accent); background: #273549; }
+    button.primary { background: linear-gradient(135deg, #0284c7, #0ea5e9); border-color: #38bdf8; color: #fff; }
+    button.primary:hover { filter: brightness(1.08); }
+    button.success { background: linear-gradient(135deg, #15803d, #16a34a); border-color: #22c55e; color: #fff; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .video-wrap {
-      position: relative;
-      background: #020617;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      aspect-ratio: 16 / 9;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      position: relative; background: #020617; border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9;
+      display: flex; align-items: center; justify-content: center;
     }
-
-    .video-wrap video, .video-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-
+    .video-wrap video, .video-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .hidden { display: none !important; }
 
+    /* World Map Picker */
+    .map-grid {
+      display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: stretch;
+    }
+    @media (max-width: 980px) { .map-grid { grid-template-columns: 1fr; } }
+
+    #worldMap {
+      width: 100%; height: 390px; border-radius: 12px; border: 1px solid var(--border);
+      background: #020617; z-index: 1;
+    }
+
+    .map-sidebar {
+      display: flex; flex-direction: column; gap: 12px;
+      background: #0b1222; border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+
+    .scene-list {
+      display: flex; flex-direction: column; gap: 8px; max-height: 245px; overflow-y: auto;
+    }
+
+    .scene-item {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .scene-item .smeta { font-size: 0.8rem; }
+    .scene-item .smeta strong { color: var(--text); display: block; }
+    .scene-item .smeta span { color: var(--muted); font-size: 0.74rem; font-family: Consolas, monospace; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.78rem; padding: 4px 10px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac;
+    }
+    .status-pill.warn {
+      background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d;
+    }
+
+    /* Upload Dropzone */
+    .upload-zone {
+      background: rgba(30, 41, 59, 0.55); border: 2px dashed #475569;
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .upload-zone.dragover { border-color: var(--accent); background: rgba(56, 189, 248, 0.10); }
+
     /* Landsat Preset Gallery */
-    .lab-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-
-    .landsat-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
+    .lab-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; }
+    .landsat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .landsat-card {
-      background: var(--surface-2);
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      cursor: pointer;
-      transition: all 0.16s ease;
-      display: flex;
-      flex-direction: column;
+      background: var(--surface-2); border: 2px solid var(--border); border-radius: 12px;
+      overflow: hidden; cursor: pointer; transition: all 0.16s ease; display: flex; flex-direction: column;
     }
+    .landsat-card:hover { border-color: #60a5fa; transform: translateY(-2px); }
+    .landsat-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22); }
+    .landsat-card img { width: 100%; height: 112px; object-fit: cover; display: block; background: #020617; }
+    .landsat-card .info { padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+    .landsat-card .badge-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--accent); font-weight: 700; }
+    .landsat-card h4 { font-size: 0.85rem; color: var(--text); line-height: 1.25; }
+    .landsat-card p { font-size: 0.74rem; color: var(--muted); }
 
-    .landsat-card:hover {
-      border-color: #60a5fa;
-      transform: translateY(-2px);
-    }
-
-    .landsat-card.selected {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
-    }
-
-    .landsat-card img {
-      width: 100%;
-      height: 112px;
-      object-fit: cover;
-      display: block;
-      background: #020617;
-    }
-
-    .landsat-card .info {
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .landsat-card .badge-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.72rem;
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .landsat-card h4 {
-      font-size: 0.85rem;
-      color: var(--text);
-      line-height: 1.25;
-    }
-
-    .landsat-card p {
-      font-size: 0.74rem;
-      color: var(--muted);
-    }
-
-    /* Controls Bar */
     .controls-bar {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 16px;
+      align-items: center; justify-content: space-between; margin-bottom: 18px;
     }
-
-    .ctrl-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 0.85rem;
-    }
-
-    .ctrl-group label {
-      color: var(--muted);
-      font-weight: 600;
-    }
-
+    .ctrl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.84rem; }
+    .ctrl-group label { color: var(--muted); font-weight: 600; }
     select, input[type="range"] {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 5px 9px;
-      font-size: 0.84rem;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 5px 9px; font-size: 0.84rem;
     }
 
-    /* 4-Panel Output + Histogram */
-    .outputs-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-
-    @media (max-width: 1100px) {
-      .outputs-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    @media (max-width: 600px) {
-      .outputs-grid { grid-template-columns: 1fr; }
-    }
+    .outputs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 1100px) { .outputs-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .outputs-grid { grid-template-columns: 1fr; } }
 
     .panel {
-      background: #0b1222;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      background: #0b1222; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
     }
+    .panel-title { font-size: 0.82rem; font-weight: 700; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+    .panel-title span { color: var(--accent); font-family: Consolas, monospace; font-size: 0.75rem; }
+    .panel canvas { width: 100%; aspect-ratio: 360 / 240; border-radius: 8px; background: #020617; image-rendering: auto; }
 
-    .panel-title {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .panel-title span {
-      color: var(--accent);
-      font-family: Consolas, monospace;
-      font-size: 0.76rem;
-    }
-
-    .panel canvas {
-      width: 100%;
-      aspect-ratio: 360 / 240;
-      border-radius: 8px;
-      background: #020617;
-      image-rendering: auto;
-    }
-
-    .bottom-analytics {
-      display: grid;
-      grid-template-columns: 1.5fr 1fr;
-      gap: 16px;
-    }
-
-    @media (max-width: 900px) {
-      .bottom-analytics { grid-template-columns: 1fr; }
-    }
-
-    #histCanvas {
-      width: 100%;
-      height: 220px;
-      background: #0b1222;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-    }
+    .bottom-analytics { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .bottom-analytics { grid-template-columns: 1fr; } }
+    #histCanvas { width: 100%; height: 235px; background: #0b1222; border: 1px solid var(--border); border-radius: 10px; }
 
     .stats-table {
-      background: #0b1222;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
+      background: #0b1222; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
     }
-
     .stat-row {
-      display: flex;
-      justify-content: space-between;
-      border-bottom: 1px dashed rgba(51, 65, 85, 0.7);
-      padding-bottom: 6px;
-      font-size: 0.86rem;
+      display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(51, 65, 85, 0.7);
+      padding-bottom: 6px; font-size: 0.85rem; gap: 8px;
     }
-
     .stat-row span:first-child { color: var(--muted); }
-    .stat-row span:last-child { font-family: Consolas, monospace; font-weight: 700; color: var(--accent); }
+    .stat-row span:last-child { font-family: Consolas, monospace; font-weight: 700; color: var(--accent); text-align: right; }
 
-    .dsas-showcase {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 20px;
-      align-items: center;
-    }
+    .dsas-showcase { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; align-items: center; }
+    @media (max-width: 950px) { .dsas-showcase { grid-template-columns: 1fr; } }
+    .dsas-showcase img { width: 100%; border-radius: 12px; border: 1px solid var(--border); background: #fff; }
 
-    @media (max-width: 950px) {
-      .dsas-showcase { grid-template-columns: 1fr; }
-    }
-
-    .dsas-showcase img {
-      width: 100%;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-    }
-
-    footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.82rem;
-      padding: 18px;
-      border-top: 1px solid var(--border);
-    }
+    footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 18px; border-top: 1px solid var(--border); }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
       <h1>🌊 Shoreline Analysis &amp; Water Extraction Studio</h1>
-      <span>NDWI • MNDWI • Otsu • Multi-Otsu DP • DSAS</span>
+      <span>NDWI • MNDWI • Otsu • Multi-Otsu • World Map + Auto-ID</span>
     </div>
     <nav>
       <a href="#footage">🎬 Real Footage</a>
-      <a href="#landsat-lab">🛰️ Predetermined Landsat Lab</a>
+      <a href="#world-map">🌍 World Map Picker</a>
+      <a href="#landsat-lab">🛰️ Landsat &amp; Map Upload Lab</a>
       <a href="#dsas">📐 DSAS Output</a>
     </nav>
   </header>
@@ -514,7 +254,7 @@
         <div class="footage-header">
           <div>
             <span class="section-tag">Real Algorithm Execution Footage</span>
-            <h3 style="font-size:1.15rem;">Live Pipeline Capture: Landsat 1–4 Water Extraction &amp; DSAS</h3>
+            <h3 style="font-size:1.15rem;">Live Pipeline Capture: Real Landsat Water Extraction &amp; DSAS</h3>
           </div>
           <div class="btn-row">
             <button id="btnToggleVideo" class="primary" onclick="setMediaMode('mp4')">🎬 MP4 Video</button>
@@ -530,32 +270,32 @@
         </div>
 
         <div class="btn-row" style="justify-content: space-between; font-size:0.82rem; color:var(--muted);">
-          <span>Captured directly from <code>shoreline_tools.py</code> + <code>el_quilish_dataset.py</code></span>
-          <span id="videoTimeNote">Click a stage card on the right to jump to that pipeline phase</span>
+          <span>Captured from real NASA/USGS Landsat scenes + <code>shoreline_tools.py</code></span>
+          <span>Click a stage card on the right to seek</span>
         </div>
       </div>
 
       <div class="card hero-copy">
         <span class="section-tag">Automated Coastal Remote Sensing</span>
-        <h2>Watch the Algorithms Extract Shorelines &amp; Measure Coastal Erosion</h2>
+        <h2>Identify Real Maps, Fetch Any Coast, and Extract Shorelines Live</h2>
         <p>
-          Real execution footage of our multispectral water-index engine, Otsu between-class variance
-          optimization, Dynamic Programming Multi-Otsu segmentation, and USGS DSAS transect analysis
-          across the Nile Delta (El-Quilish et al., 2023).
+          Explore real execution footage, pick any coastline on Earth on the World Map to pull real
+          NASA/USGS Landsat bands, or upload any Google Maps / OSM / satellite image for instant
+          auto-identification and Otsu + Multi-Otsu shoreline extraction.
         </p>
 
         <div class="stage-pills">
           <div class="stage-pill active" onclick="seekStage(0, this)">
             <strong>1. Band Scan → MNDWI</strong>
-            <small>Green &amp; SWIR normalized ratio</small>
+            <small>Real Landsat 8 Damietta scan</small>
           </div>
           <div class="stage-pill" onclick="seekStage(3.1, this)">
             <strong>2. Otsu Sweep &amp; Multi-Otsu</strong>
             <small>Max σ²(t) + DP class cutoffs</small>
           </div>
           <div class="stage-pill" onclick="seekStage(6.1, this)">
-            <strong>3. Landsat 1→4 Stacking</strong>
-            <small>1972, 1978, 1982, 1988 contours</small>
+            <strong>3. Multi-Year 1988→2026</strong>
+            <small>Damietta real coastline series</small>
           </div>
           <div class="stage-pill" onclick="seekStage(9.1, this)">
             <strong>4. DSAS Transects &amp; Rates</strong>
@@ -566,33 +306,78 @@
         <div class="metrics-grid">
           <div class="metric-box">
             <div class="val">6 Real Scenes</div>
-            <div class="lbl">USGS Landsat 4, 5, 7, 8 &amp; 9</div>
+            <div class="lbl">Cached USGS Landsat 4–9</div>
           </div>
           <div class="metric-box">
-            <div class="val">-27.2 m/yr</div>
-            <div class="lbl">Damietta Apex Peak Erosion</div>
+            <div class="val">Any Coast</div>
+            <div class="lbl">Live World Map STAC Fetch</div>
+          </div>
+          <div class="metric-box">
+            <div class="val">Auto-ID</div>
+            <div class="lbl">Cartographic &amp; RGB Map Upload</div>
           </div>
           <div class="metric-box">
             <div class="val">O(K · L²)</div>
-            <div class="lbl">Exact Dynamic Multi-Otsu</div>
-          </div>
-          <div class="metric-box">
-            <div class="val">30 m SR</div>
-            <div class="lbl">Real Surface Reflectance Bands</div>
+            <div class="lbl">Exact Multi-Otsu + Otsu</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. INTERACTIVE PREDETERMINED LANDSAT PHOTO LAB -->
+    <!-- 2. INTERACTIVE WORLD MAP PICKER -> REAL LANDSAT FETCHER -->
+    <section id="world-map" class="card">
+      <div class="lab-header" style="margin-bottom: 12px;">
+        <div>
+          <span class="section-tag">Feature 1 • Real World Map Picker</span>
+          <h2 style="font-size:1.45rem;">Pan Anywhere on Earth &amp; Fetch Real Landsat Bands for That Map Region</h2>
+          <p style="color:var(--muted); font-size:0.89rem; margin-top:4px;">
+            Move/zoom the map over any coastline, then search Microsoft Planetary Computer's USGS Landsat archive
+            for cloud-free imagery of the visible viewport and apply MNDWI/NDWI + Otsu directly.
+          </p>
+        </div>
+        <div id="backendStatusPill" class="status-pill warn">Checking local STAC backend...</div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom: 12px;">
+        <span style="font-size:0.82rem; color:var(--muted); font-weight:600;">Quick Jump Coasts:</span>
+        <button onclick="jumpMap(31.50, 31.84, 12)">Damietta Promontory</button>
+        <button onclick="jumpMap(31.23, 29.93, 12)">Alexandria Coast</button>
+        <button onclick="jumpMap(31.26, 32.27, 12)">Port Said &amp; Suez</button>
+        <button onclick="jumpMap(31.46, 30.39, 12)">Rosetta Mouth</button>
+        <button onclick="jumpMap(45.41, 12.34, 11)">Venice Lagoon</button>
+        <button onclick="jumpMap(29.15, -89.25, 11)">Mississippi Delta</button>
+      </div>
+
+      <div class="map-grid">
+        <div id="worldMap"></div>
+        <div class="map-sidebar">
+          <div style="font-size:0.82rem; color:var(--muted);">
+            <strong>Selected Map Bounds:</strong>
+            <div id="mapBboxLabel" style="font-family:Consolas,monospace; color:var(--accent); margin-top:2px;">-</div>
+          </div>
+
+          <div class="btn-row">
+            <button id="btnSearchMap" class="primary" style="flex:1;" onclick="searchLandsatAtMap()">🔍 Find Real Landsat Scenes Here</button>
+          </div>
+
+          <div id="mapStatusText" style="font-size:0.8rem; color:var(--muted);">
+            Pan/zoom the map to any coast and click "Find Real Landsat Scenes Here".
+          </div>
+
+          <div id="mapSceneList" class="scene-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE PREDETERMINED LANDSAT + SINGLE-IMAGE MAP UPLOAD LAB -->
     <section id="landsat-lab" class="card">
       <div class="lab-header">
         <div>
-          <span class="section-tag">Interactive Algorithm Workbench</span>
-          <h2 style="font-size:1.5rem;">Select a Predetermined Landsat Photo &amp; Apply the Algorithms Live</h2>
-          <p style="color:var(--muted); font-size:0.9rem; margin-top:4px;">
-            Choose any Landsat satellite scene below. The browser runs real NDWI/MNDWI math, Otsu variance maximization,
-            Multi-Otsu DP segmentation, and shoreline boundary vectorization directly on the scene's band arrays.
+          <span class="section-tag">Feature 2 • Cached Landsat Scenes &amp; Smart Map Uploader</span>
+          <h2 style="font-size:1.45rem;">Select a Real Landsat Photo or Upload Any Map / Satellite Image</h2>
+          <p style="color:var(--muted); font-size:0.89rem; margin-top:4px;">
+            Choose one of the 6 cached NASA/USGS Landsat scenes, a scene fetched from the World Map above,
+            or upload any map screenshot / satellite photo (auto-identified between Cartographic Map, Satellite RGB, and Grayscale).
           </p>
         </div>
         <div class="btn-row">
@@ -601,16 +386,41 @@
         </div>
       </div>
 
+      <!-- Smart Single-Image Upload Dropzone -->
+      <div id="uploadZone" class="upload-zone">
+        <div>
+          <strong style="font-size:0.95rem;">🗺️ Upload Any Real Map or Satellite Image (Auto-Identified)</strong>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;">
+            Drop a Google Maps / OpenStreetMap screenshot, nautical chart, or coastal photo here — or click Upload.
+          </div>
+        </div>
+        <div class="btn-row">
+          <span id="detectedMapBadge" class="status-pill hidden">Detected: -</span>
+          <input id="fileUploadInput" type="file" accept="image/*" class="hidden" onchange="handleMapFileUpload(this.files[0])" />
+          <button class="primary" onclick="document.getElementById('fileUploadInput').click()">📁 Upload Map / Photo</button>
+        </div>
+      </div>
+
       <!-- Predetermined Landsat Photos Grid -->
       <div id="landsatGrid" class="landsat-grid"></div>
 
       <!-- Algorithm Parameters Bar -->
       <div class="controls-bar">
-        <div class="ctrl-group">
-          <label for="selIndex">Water Index:</label>
+        <div class="ctrl-group" id="bandIndexGroup">
+          <label for="selIndex">Algorithm / Index:</label>
           <select id="selIndex" onchange="applyAlgorithmsToSelected()">
             <option value="MNDWI">MNDWI (Green - SWIR) / (Green + SWIR)</option>
             <option value="NDWI">NDWI (Green - NIR) / (Green + NIR)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group hidden" id="singleMapModeGroup">
+          <label for="selMapMode">Map Classifier Mode:</label>
+          <select id="selMapMode" onchange="applyAlgorithmsToSelected()">
+            <option value="auto">Auto-Identify Map Type</option>
+            <option value="cartographic">Cartographic Map (OSM / Google)</option>
+            <option value="satellite_rgb">True-Color Satellite RGB</option>
+            <option value="grayscale_index">Grayscale Map / Index</option>
           </select>
         </div>
 
@@ -621,15 +431,15 @@
             <option value="zero">Zero Threshold (t = 0.00)</option>
             <option value="manual">Manual Threshold</option>
           </select>
-          <input id="manualSlider" type="range" min="-0.80" max="0.80" step="0.01" value="0.00" oninput="onManualSlider()" />
-          <span id="manualVal" style="font-family:Consolas,monospace; min-width:52px;">t = 0.00</span>
+          <input id="manualSlider" type="range" min="-0.85" max="0.85" step="0.01" value="0.00" oninput="onManualSlider()" />
+          <span id="manualVal" style="font-family:Consolas,monospace; min-width:56px;">t = 0.00</span>
         </div>
 
         <div class="ctrl-group">
-          <label for="selClasses">Multi-Otsu Classes (K):</label>
+          <label for="selClasses">Multi-Otsu (K):</label>
           <select id="selClasses" onchange="applyAlgorithmsToSelected()">
             <option value="2">2 Classes</option>
-            <option value="3" selected>3 Classes (Water / Sand / Land)</option>
+            <option value="3" selected>3 Classes</option>
             <option value="4">4 Classes</option>
             <option value="5">5 Classes</option>
           </select>
@@ -639,7 +449,7 @@
       <!-- 4 Visual Output Canvases -->
       <div class="outputs-grid">
         <div class="panel">
-          <div class="panel-title">1. Input Landsat Photo <span id="lblMissionTag">Landsat 8 OLI</span></div>
+          <div class="panel-title">1. Input Photo / Map <span id="lblMissionTag">Landsat 8 OLI</span></div>
           <canvas id="cvInput" width="360" height="240"></canvas>
         </div>
         <div class="panel">
@@ -659,12 +469,12 @@
       <!-- Histogram + Metrics -->
       <div class="bottom-analytics">
         <div>
-          <canvas id="histCanvas" width="760" height="220"></canvas>
+          <canvas id="histCanvas" width="760" height="235"></canvas>
         </div>
         <div class="stats-table">
-          <div class="stat-row"><span>Selected Scene</span><span id="stScene">-</span></div>
-          <div class="stat-row"><span>USGS Scene ID</span><span id="stSceneId">-</span></div>
-          <div class="stat-row"><span>Resolution &amp; Uncertainty</span><span id="stRes">-</span></div>
+          <div class="stat-row"><span>Active Source</span><span id="stScene">-</span></div>
+          <div class="stat-row"><span>Scene / Map Classification</span><span id="stSceneId">-</span></div>
+          <div class="stat-row"><span>Resolution / Uncertainty</span><span id="stRes">-</span></div>
           <div class="stat-row"><span>Active Threshold (t)</span><span id="stThresh">-</span></div>
           <div class="stat-row"><span>Water Coverage</span><span id="stWaterPct">-</span></div>
           <div class="stat-row"><span>Shoreline Contour Pixels</span><span id="stContour">-</span></div>
@@ -674,7 +484,7 @@
       </div>
     </section>
 
-    <!-- 3. DSAS STUDY SUMMARY -->
+    <!-- 4. DSAS STUDY SUMMARY -->
     <section id="dsas" class="card dsas-showcase">
       <div>
         <img src="el_quilish_2023_analysis_plot.png" alt="El-Quilish 2023 DSAS Analysis Plot" />
@@ -698,14 +508,14 @@
   </main>
 
   <footer>
-    Shoreline Analysis &amp; Water Extraction Studio • Powered by <code>shoreline_tools.py</code>, <code>landsat_presets.py</code>, and <code>gui_app.py</code>
+    Shoreline Analysis &amp; Water Extraction Studio • Powered by <code>shoreline_tools.py</code>, <code>map_identifier.py</code>, <code>studio_server.py</code>, and <code>gui_app.py</code>
   </footer>
 
-  <!-- Pre-encoded Landsat band arrays so file:// mode works with zero CORS issues -->
+  <script src="web_vendor/leaflet/leaflet.js"></script>
   <script src="landsat_presets/web_presets.js"></script>
   <script>
     // =========================================================================
-    // 1. REAL REMOTE SENSING & OTSU ALGORITHMS IN JAVASCRIPT
+    // 1. REAL REMOTE SENSING, OTSU & MAP-IDENTIFIER ALGORITHMS IN JS
     // =========================================================================
     function decodeB64Bytes(b64) {
       const bin = atob(b64);
@@ -724,6 +534,94 @@
         idx[i] = denom > 1e-6 ? (g - b) / denom : 0.0;
       }
       return idx;
+    }
+
+    function rgbToHsv(r, g, b) {
+      const cmax = Math.max(r, g, b);
+      const cmin = Math.min(r, g, b);
+      const delta = cmax - cmin;
+      let h = 0;
+      if (delta > 1e-6) {
+        if (cmax === r) h = 60 * (((g - b) / delta) % 6);
+        else if (cmax === g) h = 60 * (((b - r) / delta) + 2);
+        else h = 60 * (((r - g) / delta) + 4);
+        if (h < 0) h += 360;
+      }
+      const s = cmax > 1e-6 ? delta / cmax : 0;
+      return [h, s, cmax];
+    }
+
+    function identifyMapTypeJS(rgba, W, H) {
+      let spreadSum = 0, flatCount = 0, blueMapCount = 0, brightNeutral = 0;
+      const n = W * H;
+      const gray = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const p = i * 4;
+        const r = rgba[p] / 255, g = rgba[p + 1] / 255, b = rgba[p + 2] / 255;
+        spreadSum += Math.abs(r - g) + Math.abs(g - b);
+        gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+        const [h, s, v] = rgbToHsv(r, g, b);
+        if (h >= 175 && h <= 245 && s >= 0.14 && v >= 0.45 && b > r + 0.06) blueMapCount++;
+        if (s < 0.12 && v > 0.78) brightNeutral++;
+      }
+      if (spreadSum / n < 0.01) {
+        return { map_type: "grayscale_index", label: "Grayscale Map / Single-Band", confidence: 0.93 };
+      }
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const gx = x > 0 ? Math.abs(gray[i] - gray[i - 1]) : 0;
+          const gy = y > 0 ? Math.abs(gray[i] - gray[i - W]) : 0;
+          if (Math.hypot(gx, gy) < 0.008) flatCount++;
+        }
+      }
+      const flatRatio = flatCount / n;
+      const blueRatio = blueMapCount / n;
+      const brightRatio = brightNeutral / n;
+      const scoreCarto = 0.55 * flatRatio + 0.30 * Math.min(1, blueRatio * 3) + 0.25 * Math.min(1, brightRatio * 2.5);
+      if (scoreCarto >= 0.42 || (flatRatio > 0.55 && (blueRatio > 0.05 || brightRatio > 0.15))) {
+        return {
+          map_type: "cartographic",
+          label: "Cartographic Map (OSM / Google)",
+          confidence: Math.min(0.99, Math.max(0.55, 0.55 + scoreCarto * 0.45)),
+        };
+      }
+      return {
+        map_type: "satellite_rgb",
+        label: "True-Color Satellite / Aerial Photo",
+        confidence: Math.min(0.98, Math.max(0.60, 0.60 + (1 - flatRatio) * 0.35)),
+      };
+    }
+
+    function computeMapWaterIndexJS(rgba, W, H, modeOverride = "auto") {
+      const info = identifyMapTypeJS(rgba, W, H);
+      const mode = modeOverride === "auto" ? info.map_type : modeOverride;
+      const n = W * H;
+      const idx = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const p = i * 4;
+        const r = rgba[p] / 255, g = rgba[p + 1] / 255, b = rgba[p + 2] / 255;
+        if (mode === "grayscale_index") {
+          const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+          idx[i] = Math.max(-1, Math.min(1, 1.0 - 2.0 * gray));
+        } else if (mode === "cartographic") {
+          const [h, s, v] = rgbToHsv(r, g, b);
+          const brDiff = (b - r) / (b + r + 0.05);
+          const hueScore = Math.exp(-(((h - 210) / 32) ** 2)) * Math.max(0, Math.min(1, (s - 0.08) / 0.25));
+          const notDark = Math.max(0, Math.min(1, (v - 0.15) / 0.30));
+          const raw = (1.6 * brDiff + 1.1 * hueScore) * notDark - 0.35;
+          idx[i] = Math.tanh(raw * 1.4);
+        } else {
+          const blueRed = (b - r) / (b + r + 0.08);
+          const greenRed = (g - r) / (g + r + 0.08);
+          const vegPenalty = Math.max(0, g - Math.max(b, r)) * 2.5;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const darkWater = Math.max(-0.5, Math.min(0.8, (0.42 - lum) / 0.35)) * (b + 0.02 >= r ? 1.0 : 0.2);
+          const raw = 1.35 * blueRed + 0.55 * greenRed + 0.65 * darkWater - vegPenalty;
+          idx[i] = Math.tanh(raw * 1.2);
+        }
+      }
+      return { idx, info: { ...info, effective_mode: mode } };
     }
 
     function buildHistogram(idxArr, nbins = 128) {
@@ -770,10 +668,7 @@
         const denom = w0[i] * (1.0 - w0[i]);
         const val = denom > 1e-12 ? ((mt * w0[i] - m[i]) ** 2) / denom : 0.0;
         sb2[i] = val;
-        if (val > bestVal) {
-          bestVal = val;
-          bestIdx = i;
-        }
+        if (val > bestVal) { bestVal = val; bestIdx = i; }
       }
       return { threshold: centers[bestIdx], centers, hist, sb2, minV, maxV };
     }
@@ -787,7 +682,6 @@
         P[i + 1] = P[i] + prob[i];
         S[i + 1] = S[i] + prob[i] * centers[i];
       }
-
       const H = Array.from({ length: L }, () => new Float64Array(L));
       for (let i = 0; i < L; i++) {
         for (let j = i; j < L; j++) {
@@ -796,26 +690,20 @@
           H[i][j] = w > 1e-12 ? (s * s) / w : 0.0;
         }
       }
-
       const best = Array.from({ length: classes }, () => new Float64Array(L).fill(-Infinity));
       const arg = Array.from({ length: classes }, () => new Int32Array(L));
       for (let j = 0; j < L; j++) best[0][j] = H[0][j];
-
       for (let k = 1; k < classes; k++) {
         for (let j = k; j < L; j++) {
           let maxScore = -Infinity, maxIdx = k - 1;
           for (let prev = k - 1; prev < j; prev++) {
             const cand = best[k - 1][prev] + H[prev + 1][j];
-            if (cand > maxScore) {
-              maxScore = cand;
-              maxIdx = prev;
-            }
+            if (cand > maxScore) { maxScore = cand; maxIdx = prev; }
           }
           best[k][j] = maxScore;
           arg[k][j] = maxIdx;
         }
       }
-
       const thresholds = [];
       let j = L - 1;
       for (let k = classes - 1; k > 0; k--) {
@@ -826,10 +714,9 @@
     }
 
     // =========================================================================
-    // 2. COLORMAPS & CANVAS RENDERING
+    // 2. COLORMAPS, STATE & WORKBENCH RENDERING
     // =========================================================================
     function cividisColor(t) {
-      // Smooth cividis-inspired perceptual ramp [0..1]
       const c = Math.max(0, Math.min(1, t));
       const r = Math.round(255 * (0.0 + 0.99 * Math.pow(c, 1.15)));
       const g = Math.round(255 * (0.13 + 0.78 * c));
@@ -838,15 +725,16 @@
     }
 
     const MULTI_PALETTE = [
-      [14, 116, 144],   // Class 0: Deep Water
-      [56, 189, 248],   // Class 1: Shallow / Plume
-      [212, 198, 158],  // Class 2: Wet Sand / Beach
-      [101, 163, 13],   // Class 3: Vegetation / Land
-      [148, 163, 184],  // Class 4: Urban / Bright
+      [14, 116, 144],
+      [56, 189, 248],
+      [212, 198, 158],
+      [101, 163, 13],
+      [148, 163, 184],
     ];
 
-    let presets = window.LANDSAT_PRESETS || [];
+    let presets = [...(window.LANDSAT_PRESETS || [])];
     let selectedPreset = presets[3] || presets[0];
+    let customUploadedMap = null; // { name, width, height, rgba, dataUrl }
     let animTimer = null;
 
     function setMediaMode(mode) {
@@ -855,15 +743,11 @@
       const btnV = document.getElementById("btnToggleVideo");
       const btnG = document.getElementById("btnToggleGif");
       if (mode === "mp4") {
-        video.classList.remove("hidden");
-        gif.classList.add("hidden");
-        btnV.classList.add("primary");
-        btnG.classList.remove("primary");
+        video.classList.remove("hidden"); gif.classList.add("hidden");
+        btnV.classList.add("primary"); btnG.classList.remove("primary");
       } else {
-        gif.classList.remove("hidden");
-        video.classList.add("hidden");
-        btnG.classList.add("primary");
-        btnV.classList.remove("primary");
+        gif.classList.remove("hidden"); video.classList.add("hidden");
+        btnG.classList.add("primary"); btnV.classList.remove("primary");
       }
     }
 
@@ -881,14 +765,15 @@
       grid.innerHTML = "";
       presets.forEach(p => {
         const card = document.createElement("div");
-        card.className = "landsat-card" + (selectedPreset && p.id === selectedPreset.id ? " selected" : "");
+        const isSel = !customUploadedMap && selectedPreset && p.id === selectedPreset.id;
+        card.className = "landsat-card" + (isSel ? " selected" : "");
         card.onclick = () => selectPreset(p.id);
         card.innerHTML = `
           <img src="${p.previewDataUrl}" alt="${p.title}" />
           <div class="info">
             <div class="badge-row">
               <span>${p.mission} ${p.sensor}</span>
-              <span>${Math.floor(p.year)} • ${p.resolution_m}m</span>
+              <span>${p.date || Math.floor(p.year)}</span>
             </div>
             <h4>${p.location}</h4>
             <p>${p.bands} (${p.recommended_index})</p>
@@ -901,16 +786,18 @@
     function selectPreset(id) {
       const found = presets.find(p => p.id === id);
       if (!found) return;
+      customUploadedMap = null;
       selectedPreset = found;
+      document.getElementById("detectedMapBadge").classList.add("hidden");
+      document.getElementById("bandIndexGroup").classList.remove("hidden");
+      document.getElementById("singleMapModeGroup").classList.add("hidden");
       document.getElementById("selIndex").value = found.recommended_index;
       document.getElementById("selThreshMode").value = "otsu";
       renderPresetGrid();
       applyAlgorithmsToSelected();
     }
 
-    function onThreshModeChange() {
-      applyAlgorithmsToSelected();
-    }
+    function onThreshModeChange() { applyAlgorithmsToSelected(); }
 
     function onManualSlider() {
       const v = parseFloat(document.getElementById("manualSlider").value);
@@ -919,19 +806,55 @@
       applyAlgorithmsToSelected();
     }
 
-    function drawInputPhoto(preset) {
+    function handleMapFileUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 360, maxH = 240;
+          const scale = Math.min(maxW / img.width, maxH / img.height, 1.0);
+          const W = Math.max(64, Math.round(img.width * scale));
+          const H = Math.max(64, Math.round(img.height * scale));
+          const off = document.createElement("canvas");
+          off.width = W; off.height = H;
+          const ctx = off.getContext("2d");
+          ctx.drawImage(img, 0, 0, W, H);
+          const imgData = ctx.getImageData(0, 0, W, H);
+          customUploadedMap = {
+            name: file.name,
+            width: W,
+            height: H,
+            rgba: imgData.data,
+            dataUrl: off.toDataURL("image/png"),
+          };
+          document.getElementById("bandIndexGroup").classList.add("hidden");
+          document.getElementById("singleMapModeGroup").classList.remove("hidden");
+          document.getElementById("selMapMode").value = "auto";
+          document.getElementById("selThreshMode").value = "otsu";
+          renderPresetGrid();
+          applyAlgorithmsToSelected();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function drawInputPhotoFromUrl(dataUrl, W, H) {
+      ["cvInput", "cvIndex", "cvMask", "cvMulti"].forEach(id => {
+        const c = document.getElementById(id);
+        c.width = W; c.height = H;
+      });
       const cv = document.getElementById("cvInput");
       const ctx = cv.getContext("2d");
       const img = new Image();
-      img.onload = () => ctx.drawImage(img, 0, 0, cv.width, cv.height);
-      img.src = preset.previewDataUrl;
+      img.onload = () => ctx.drawImage(img, 0, 0, W, H);
+      img.src = dataUrl;
     }
 
-    function drawOutputs(preset, idxArr, thresh, multiCutoffs, otsuInfo, scanLimitRow = null) {
-      const W = preset.width, H = preset.height;
+    function drawOutputs(W, H, idxArr, thresh, multiCutoffs, otsuInfo, scanLimitRow = null) {
       const maxRow = scanLimitRow === null ? H : scanLimitRow;
 
-      // 2. Water Index Heatmap
       const cvIdx = document.getElementById("cvIndex");
       const ctxIdx = cvIdx.getContext("2d");
       const imgIdx = ctxIdx.createImageData(W, H);
@@ -951,7 +874,6 @@
       }
       ctxIdx.putImageData(imgIdx, 0, 0);
 
-      // 3. Water Mask & Extracted Red Shoreline Boundary
       const cvMask = document.getElementById("cvMask");
       const ctxMask = cvMask.getContext("2d");
       const imgMask = ctxMask.createImageData(W, H);
@@ -987,7 +909,6 @@
       }
       ctxMask.putImageData(imgMask, 0, 0);
 
-      // 4. Multi-Otsu Segmentation
       const cvMulti = document.getElementById("cvMulti");
       const ctxMulti = cvMulti.getContext("2d");
       const imgMulti = ctxMulti.createImageData(W, H);
@@ -1003,9 +924,7 @@
       }
       ctxMulti.putImageData(imgMulti, 0, 0);
 
-      // 5. Histogram + Otsu Variance Curve
       drawHistogram(otsuInfo, thresh, multiCutoffs);
-
       return { waterPct: (waterCount / (W * H)) * 100, contourCount };
     }
 
@@ -1016,20 +935,16 @@
       ctx.fillStyle = "#0b1222";
       ctx.fillRect(0, 0, W, H);
 
-      const padL = 42, padR = 20, padT = 24, padB = 28;
-      const pw = W - padL - padR;
-      const ph = H - padT - padB;
-
+      const padL = 42, padR = 20, padT = 26, padB = 28;
+      const pw = W - padL - padR, ph = H - padT - padB;
       const { centers, hist, sb2 } = otsuInfo;
       let maxH = 1, maxSb = 1e-9;
       for (let i = 0; i < hist.length; i++) {
         if (hist[i] > maxH) maxH = hist[i];
         if (sb2[i] > maxSb) maxSb = sb2[i];
       }
-
       const toX = v => padL + ((v + 1.0) / 2.0) * pw;
 
-      // Grid lines
       ctx.strokeStyle = "rgba(100, 116, 139, 0.25)";
       ctx.lineWidth = 1;
       for (let g = 0; g <= 4; g++) {
@@ -1037,7 +952,6 @@
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
       }
 
-      // Bars
       const bw = Math.max(2, pw / hist.length);
       ctx.fillStyle = "rgba(56, 189, 248, 0.50)";
       for (let i = 0; i < hist.length; i++) {
@@ -1046,7 +960,6 @@
         ctx.fillRect(x, padT + ph - bh, bw, bh);
       }
 
-      // Otsu variance curve
       ctx.strokeStyle = "#f59e0b";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -1057,7 +970,6 @@
       }
       ctx.stroke();
 
-      // Multi-Otsu lines
       multiCutoffs.forEach((mt, idx) => {
         const x = toX(mt);
         ctx.strokeStyle = idx % 2 === 0 ? "#22c55e" : "#a855f7";
@@ -1066,7 +978,6 @@
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
       });
 
-      // Active Otsu / manual threshold line
       const tx = toX(activeThresh);
       ctx.strokeStyle = "#ef4444";
       ctx.setLineDash([6, 4]);
@@ -1074,16 +985,13 @@
       ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, padT + ph); ctx.stroke();
       ctx.setLineDash([]);
 
-      // Labels
       ctx.fillStyle = "#f8fafc";
       ctx.font = "bold 12px Segoe UI, sans-serif";
-      ctx.fillText("Index Histogram, Otsu Between-Class Variance (Orange), & Active Threshold (Red)", padL, 16);
+      ctx.fillText("Index Histogram, Otsu Variance (Orange), & Active Threshold (Red)", padL, 17);
 
       ctx.fillStyle = "#94a3b8";
       ctx.font = "11px Consolas, monospace";
-      [-1.0, -0.5, 0.0, 0.5, 1.0].forEach(tick => {
-        ctx.fillText(tick.toFixed(1), toX(tick) - 10, H - 8);
-      });
+      [-1.0, -0.5, 0.0, 0.5, 1.0].forEach(tick => ctx.fillText(tick.toFixed(1), toX(tick) - 10, H - 8));
     }
 
     function getSelectedBandBytes(preset, indexName) {
@@ -1092,16 +1000,39 @@
       return decodeB64Bytes(preset.otherB64);
     }
 
-    function applyAlgorithmsToSelected() {
-      if (!selectedPreset) return;
-      if (animTimer) { clearInterval(animTimer); animTimer = null; }
-
-      const t0 = performance.now();
+    function computeActiveData() {
+      if (customUploadedMap) {
+        const mode = document.getElementById("selMapMode").value;
+        const res = computeMapWaterIndexJS(customUploadedMap.rgba, customUploadedMap.width, customUploadedMap.height, mode);
+        return {
+          isUpload: true,
+          W: customUploadedMap.width,
+          H: customUploadedMap.height,
+          previewUrl: customUploadedMap.dataUrl,
+          idxArr: res.idx,
+          mapInfo: res.info,
+        };
+      }
       const indexName = document.getElementById("selIndex").value;
       const green = decodeB64Bytes(selectedPreset.greenB64);
       const other = getSelectedBandBytes(selectedPreset, indexName);
-      const idxArr = computeIndexArray(green, other);
-      const otsuInfo = otsuThresholdWithCurve(idxArr, 128);
+      return {
+        isUpload: false,
+        W: selectedPreset.width,
+        H: selectedPreset.height,
+        previewUrl: selectedPreset.previewDataUrl,
+        idxArr: computeIndexArray(green, other),
+        indexName,
+      };
+    }
+
+    function applyAlgorithmsToSelected() {
+      if (!customUploadedMap && !selectedPreset) return;
+      if (animTimer) { clearInterval(animTimer); animTimer = null; }
+
+      const t0 = performance.now();
+      const active = computeActiveData();
+      const otsuInfo = otsuThresholdWithCurve(active.idxArr, 128);
 
       const mode = document.getElementById("selThreshMode").value;
       let thresh = otsuInfo.threshold;
@@ -1114,20 +1045,31 @@
       }
 
       const k = parseInt(document.getElementById("selClasses").value, 10);
-      const multiCutoffs = multiOtsuDP(idxArr, k, 96);
+      const multiCutoffs = multiOtsuDP(active.idxArr, k, 96);
 
-      drawInputPhoto(selectedPreset);
-      const stats = drawOutputs(selectedPreset, idxArr, thresh, multiCutoffs, otsuInfo, null);
+      drawInputPhotoFromUrl(active.previewUrl, active.W, active.H);
+      const stats = drawOutputs(active.W, active.H, active.idxArr, thresh, multiCutoffs, otsuInfo, null);
       const dt = (performance.now() - t0).toFixed(1);
 
-      document.getElementById("lblMissionTag").textContent = `${selectedPreset.mission} (${selectedPreset.date || Math.floor(selectedPreset.year)})`;
-      document.getElementById("lblIndexTag").textContent = indexName;
+      if (active.isUpload) {
+        const badge = document.getElementById("detectedMapBadge");
+        badge.classList.remove("hidden");
+        badge.textContent = `Detected: ${active.mapInfo.label} (${Math.round(active.mapInfo.confidence * 100)}%)`;
+        document.getElementById("lblMissionTag").textContent = customUploadedMap.name.slice(0, 22);
+        document.getElementById("lblIndexTag").textContent = active.mapInfo.effective_mode.toUpperCase();
+        document.getElementById("stScene").textContent = customUploadedMap.name;
+        document.getElementById("stSceneId").textContent = `${active.mapInfo.label}`;
+        document.getElementById("stRes").textContent = `${active.W}×${active.H} px (Uploaded RGB)`;
+      } else {
+        document.getElementById("lblMissionTag").textContent = `${selectedPreset.mission} (${selectedPreset.date || Math.floor(selectedPreset.year)})`;
+        document.getElementById("lblIndexTag").textContent = active.indexName;
+        document.getElementById("stScene").textContent = `${selectedPreset.mission} ${selectedPreset.sensor} (${selectedPreset.date || Math.floor(selectedPreset.year)})`;
+        document.getElementById("stSceneId").textContent = selectedPreset.stac_item || selectedPreset.id;
+        document.getElementById("stRes").textContent = `${selectedPreset.resolution_m} m (±${selectedPreset.uncertainty_m} m)`;
+      }
+
       document.getElementById("lblOtsuTag").textContent = `t = ${thresh >= 0 ? "+" : ""}${thresh.toFixed(3)}`;
       document.getElementById("lblMultiTag").textContent = `K = ${k}`;
-
-      document.getElementById("stScene").textContent = `${selectedPreset.mission} ${selectedPreset.sensor} (${selectedPreset.date || Math.floor(selectedPreset.year)})`;
-      document.getElementById("stSceneId").textContent = selectedPreset.stac_item || selectedPreset.id;
-      document.getElementById("stRes").textContent = `${selectedPreset.resolution_m} m (±${selectedPreset.uncertainty_m} m)`;
       document.getElementById("stThresh").textContent = `${thresh >= 0 ? "+" : ""}${thresh.toFixed(4)} (${mode.toUpperCase()})`;
       document.getElementById("stWaterPct").textContent = `${stats.waterPct.toFixed(1)} %`;
       document.getElementById("stContour").textContent = `${stats.contourCount} px`;
@@ -1136,33 +1078,30 @@
     }
 
     function animatePipelineOnSelected() {
-      if (!selectedPreset) return;
+      if (!customUploadedMap && !selectedPreset) return;
       if (animTimer) { clearInterval(animTimer); animTimer = null; }
 
-      const indexName = document.getElementById("selIndex").value;
-      const green = decodeB64Bytes(selectedPreset.greenB64);
-      const other = getSelectedBandBytes(selectedPreset, indexName);
-      const idxArr = computeIndexArray(green, other);
-      const otsuInfo = otsuThresholdWithCurve(idxArr, 128);
+      const active = computeActiveData();
+      const otsuInfo = otsuThresholdWithCurve(active.idxArr, 128);
       const k = parseInt(document.getElementById("selClasses").value, 10);
-      const multiCutoffs = multiOtsuDP(idxArr, k, 96);
-      drawInputPhoto(selectedPreset);
+      const multiCutoffs = multiOtsuDP(active.idxArr, k, 96);
+      drawInputPhotoFromUrl(active.previewUrl, active.W, active.H);
 
       let step = 0;
       const totalScanSteps = 22;
       const totalSweepSteps = 20;
-      const H = selectedPreset.height;
+      const H = active.H;
 
       animTimer = setInterval(() => {
         step++;
         if (step <= totalScanSteps) {
           const scanRow = Math.round((step / totalScanSteps) * H);
-          drawOutputs(selectedPreset, idxArr, -0.75, multiCutoffs, otsuInfo, scanRow);
+          drawOutputs(active.W, active.H, active.idxArr, -0.75, multiCutoffs, otsuInfo, scanRow);
           document.getElementById("lblOtsuTag").textContent = `Scanning ${Math.round((step / totalScanSteps) * 100)}%`;
         } else if (step <= totalScanSteps + totalSweepSteps) {
           const p = (step - totalScanSteps) / totalSweepSteps;
           const tSweep = -0.65 + p * (otsuInfo.threshold + 0.65);
-          drawOutputs(selectedPreset, idxArr, tSweep, multiCutoffs, otsuInfo, H);
+          drawOutputs(active.W, active.H, active.idxArr, tSweep, multiCutoffs, otsuInfo, H);
           document.getElementById("lblOtsuTag").textContent = `Sweeping t = ${tSweep >= 0 ? "+" : ""}${tSweep.toFixed(2)}`;
         } else {
           clearInterval(animTimer);
@@ -1173,12 +1112,171 @@
       }, 45);
     }
 
-    // Initialize on page load
+    // =========================================================================
+    // 3. INTERACTIVE WORLD MAP PICKER (LEAFLET + STUDIO SERVER STAC API)
+    // =========================================================================
+    let worldMap = null;
+    let mapRect = null;
+    let backendConnected = false;
+    let currentMapBboxStr = "31.74,31.43,31.94,31.56";
+
+    function initWorldMap() {
+      if (typeof L === "undefined") {
+        document.getElementById("mapStatusText").textContent = "Leaflet library unavailable offline.";
+        return;
+      }
+      worldMap = L.map("worldMap", { center: [31.49, 31.84], zoom: 11 });
+
+      const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "&copy; OpenStreetMap"
+      });
+      const esriSat = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 18, attribution: "Esri World Imagery" }
+      );
+      esriSat.addTo(worldMap);
+      L.control.layers({ "Satellite (Esri)": esriSat, "Street Map (OSM)": osm }).addTo(worldMap);
+
+      function updateSelectionBox() {
+        const b = worldMap.getBounds();
+        // Use central 72% of viewport so Landsat fetches crisp coastal framing
+        const padLat = (b.getNorth() - b.getSouth()) * 0.14;
+        const padLon = (b.getEast() - b.getWest()) * 0.14;
+        const minLat = b.getSouth() + padLat;
+        const maxLat = b.getNorth() - padLat;
+        const minLon = b.getWest() + padLon;
+        const maxLon = b.getEast() - padLon;
+        currentMapBboxStr = `${minLon.toFixed(4)},${minLat.toFixed(4)},${maxLon.toFixed(4)},${maxLat.toFixed(4)}`;
+        document.getElementById("mapBboxLabel").textContent = currentMapBboxStr;
+
+        const rectBounds = [[minLat, minLon], [maxLat, maxLon]];
+        if (!mapRect) {
+          mapRect = L.rectangle(rectBounds, { color: "#38bdf8", weight: 2, fillOpacity: 0.08 }).addTo(worldMap);
+        } else {
+          mapRect.setBounds(rectBounds);
+        }
+      }
+
+      worldMap.on("moveend", updateSelectionBox);
+      updateSelectionBox();
+    }
+
+    function jumpMap(lat, lon, zoom) {
+      if (worldMap) worldMap.setView([lat, lon], zoom);
+    }
+
+    async function checkBackendHealth() {
+      const pill = document.getElementById("backendStatusPill");
+      if (window.location.protocol === "file:") {
+        pill.textContent = "Opened via file:// — run launch_front_page.bat for Live World Map fetch";
+        pill.className = "status-pill warn";
+        return;
+      }
+      try {
+        const resp = await fetch("/api/health");
+        const data = await resp.json();
+        if (data.ok) {
+          backendConnected = true;
+          pill.textContent = "STAC Backend Connected (Live NASA/USGS Landsat Fetch Ready)";
+          pill.className = "status-pill";
+        }
+      } catch (_e) {
+        pill.textContent = "STAC Backend Offline — run python studio_server.py";
+        pill.className = "status-pill warn";
+      }
+    }
+
+    async function searchLandsatAtMap() {
+      const statusEl = document.getElementById("mapStatusText");
+      const listEl = document.getElementById("mapSceneList");
+      const btn = document.getElementById("btnSearchMap");
+
+      if (!backendConnected) {
+        statusEl.textContent = "Start 'launch_front_page.bat' (or 'python studio_server.py') to search live USGS Landsat scenes.";
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = `Searching cloud-free Landsat scenes for ${currentMapBboxStr}...`;
+      listEl.innerHTML = "";
+
+      try {
+        const resp = await fetch(`/api/search_landsat?bbox=${encodeURIComponent(currentMapBboxStr)}&max_cloud=15`);
+        const data = await resp.json();
+        if (!data.ok) throw new Error(data.error || "Search failed");
+        const scenes = data.scenes || [];
+        if (scenes.length === 0) {
+          statusEl.textContent = "No cloud-free (<15%) Landsat scenes found here. Try zooming out or shifting slightly.";
+          return;
+        }
+        statusEl.textContent = `Found ${scenes.length} real Landsat scenes covering this map area:`;
+        scenes.forEach(s => {
+          const row = document.createElement("div");
+          row.className = "scene-item";
+          row.innerHTML = `
+            <div class="smeta">
+              <strong>${s.mission} ${s.sensor} • ${s.date}</strong>
+              <span>${s.id} • Cloud ${s.cloud_cover}%</span>
+            </div>
+            <button class="primary" onclick="fetchAndApplyMapScene('${s.id}', this)">⚡ Fetch &amp; Apply</button>
+          `;
+          listEl.appendChild(row);
+        });
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function fetchAndApplyMapScene(itemId, btnEl) {
+      const statusEl = document.getElementById("mapStatusText");
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Fetching..."; }
+      statusEl.textContent = `Downloading real Green, NIR, SWIR & RGB bands for ${itemId}...`;
+
+      try {
+        const url = `/api/fetch_scene?item=${encodeURIComponent(itemId)}&bbox=${encodeURIComponent(currentMapBboxStr)}`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (!data.ok) throw new Error(data.error || "Fetch failed");
+
+        const newScene = data.scene;
+        const existingIdx = presets.findIndex(p => p.id === newScene.id);
+        if (existingIdx >= 0) presets[existingIdx] = newScene;
+        else presets.unshift(newScene);
+
+        selectPreset(newScene.id);
+        statusEl.textContent = `Loaded ${newScene.mission} (${newScene.date}) into Workbench!`;
+        document.getElementById("landsat-lab").scrollIntoView({ behavior: "smooth" });
+      } catch (err) {
+        statusEl.textContent = `Fetch error: ${err.message}`;
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = "⚡ Fetch & Apply"; }
+      }
+    }
+
+    // Drag-and-drop support for single-image upload zone
+    function setupDragAndDrop() {
+      const zone = document.getElementById("uploadZone");
+      zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("dragover"); });
+      zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
+      zone.addEventListener("drop", e => {
+        e.preventDefault();
+        zone.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleMapFileUpload(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    // Initialize everything on page load
     window.addEventListener("DOMContentLoaded", () => {
       renderPresetGrid();
-      if (selectedPreset) {
-        selectPreset(selectedPreset.id);
-      }
+      if (selectedPreset) selectPreset(selectedPreset.id);
+      initWorldMap();
+      checkBackendHealth();
+      setupDragAndDrop();
     });
   </script>
 </body>

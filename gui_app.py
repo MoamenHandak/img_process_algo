@@ -40,6 +40,8 @@ except ImportError:
 # Import algorithmic tools and predetermined Landsat presets
 import shoreline_tools as st
 import landsat_presets as lp
+import map_identifier as mi
+import studio_server as srv
 
 
 # Enable Windows High DPI scaling if supported
@@ -274,6 +276,20 @@ class ShorelineStudioApp(tk.Tk):
         )
         btn_send_tab2.pack(fill="x", pady=2)
 
+        ttk.Separator(right_panel, orient="horizontal").pack(fill="x", pady=6)
+
+        btn_upload_map = ttk.Button(
+            right_panel, text="🗺️ Upload Any Map / Photo (Auto-ID)",
+            style="Accent.TButton", command=lambda: self._upload_and_identify_map(show_on_front=True)
+        )
+        btn_upload_map.pack(fill="x", pady=2)
+
+        btn_fetch_region = ttk.Button(
+            right_panel, text="🌍 Fetch Any Coast (Real Landsat)",
+            command=self._fetch_landsat_by_region_dialog
+        )
+        btn_fetch_region.pack(fill="x", pady=2)
+
         self.lbl_front_results = ttk.Label(
             right_panel, text="Select a Landsat photo and click 'Apply Algos'.",
             wraplength=330, justify="left", font=("Consolas", 9), foreground="#0369a1"
@@ -471,12 +487,212 @@ class ShorelineStudioApp(tk.Tk):
         self.notebook.select(target_tab)
 
     def _open_web_front_page(self):
-        html_path = os.path.join(lp.BASE_DIR, "front_page.html")
-        if os.path.exists(html_path):
-            webbrowser.open(f"file:///{html_path.replace(os.sep, '/')}")
-            self.set_status("Opened interactive Web Front Page in default browser.")
+        try:
+            port = srv.start_server_background(8780)
+            url = f"http://127.0.0.1:{port}/front_page.html"
+            webbrowser.open(url)
+            self.set_status(f"Opened interactive Web Front Page (with World Map & STAC backend) at {url}")
+        except Exception as e:
+            html_path = os.path.join(lp.BASE_DIR, "front_page.html")
+            if os.path.exists(html_path):
+                webbrowser.open(f"file:///{html_path.replace(os.sep, '/')}")
+                self.set_status(f"Opened Web Front Page offline ({e}).")
+            else:
+                messagebox.showinfo("Not Found", f"Web front page not found at:\n{html_path}")
+
+    def _apply_single_map_array(self, arr: np.ndarray, source_name: str, show_on_front: bool = True):
+        """Identify map type (Cartographic / Satellite RGB / Grayscale) and apply Otsu + Multi-Otsu."""
+        res = mi.analyze_single_map_image(arr, map_type="auto", classes=3)
+        info = res["info"]
+
+        arr_f = np.asarray(arr, dtype=np.float64)
+        if arr_f.max() > 1.5:
+            arr_f = arr_f / 255.0
+        arr_f = np.clip(arr_f, 0.0, 1.0)
+        if arr_f.ndim == 2:
+            preview_rgb = np.dstack([arr_f, arr_f, arr_f])
         else:
-            messagebox.showinfo("Not Found", f"Web front page not found at:\n{html_path}")
+            preview_rgb = arr_f[:, :, :3]
+
+        self.current_preview_rgb = preview_rgb
+        self.current_green_band = preview_rgb[:, :, 1]
+        self.current_other_band = preview_rgb[:, :, 0]
+        self.current_nir_band = None
+        self.current_swir_band = None
+
+        self.current_water_index = res["water_index"]
+        self.current_threshold = res["otsu_threshold"]
+        self.current_water_mask = res["mask"]
+        self.var_thresh_method.set("otsu")
+
+        self.lbl_band_info.config(
+            text=f"Uploaded: {source_name}\nDetected: {info['label']} ({info['confidence']*100:.0f}%)"
+        )
+        self._plot_water_tab()
+
+        # Sync Multi-Otsu tab
+        idx_norm = (self.current_water_index - np.nanmin(self.current_water_index)) / max(
+            float(np.nanmax(self.current_water_index) - np.nanmin(self.current_water_index)), 1e-9
+        )
+        self.mo_image = idx_norm
+        self.lbl_mo_source.config(text=f"{source_name} ({info['effective_mode']})")
+        self._run_multi_otsu()
+
+        if show_on_front:
+            self._front_mode.set("live")
+            self.footage_frame.pack_forget()
+            self.live_frame.pack(fill="both", expand=True)
+
+            for ax in (self.ax_fl_rgb, self.ax_fl_idx, self.ax_fl_mask, self.ax_fl_multi):
+                ax.clear()
+                ax.set_facecolor("#0f172a")
+
+            self.ax_fl_rgb.imshow(preview_rgb)
+            self.ax_fl_rgb.set_title(f"Uploaded: {source_name[:22]}", color="#f8fafc", fontsize=9.5, fontweight="bold")
+            self.ax_fl_rgb.axis("off")
+
+            self.ax_fl_idx.imshow(res["water_index"], cmap="cividis", vmin=-1, vmax=1)
+            self.ax_fl_idx.set_title(f"Auto-ID: {info['effective_mode'].upper()}", color="#f8fafc", fontsize=9.5, fontweight="bold")
+            self.ax_fl_idx.axis("off")
+
+            mask_rgb = np.zeros((*res["mask"].shape, 3), dtype=np.float32)
+            mask_rgb[res["mask"]] = [0.05, 0.55, 0.90]
+            mask_rgb[~res["mask"]] = [0.84, 0.78, 0.65]
+            self.ax_fl_mask.imshow(mask_rgb)
+            if res["contour"] is not None:
+                c = res["contour"]
+                self.ax_fl_mask.plot(c[:, 0], c[:, 1], color="#ef4444", linewidth=1.8)
+            self.ax_fl_mask.set_title(f"Otsu Mask (t*={res['otsu_threshold']:+.3f})", color="#f8fafc", fontsize=9.5, fontweight="bold")
+            self.ax_fl_mask.axis("off")
+
+            self.ax_fl_multi.imshow(res["segmented"], cmap="viridis")
+            mt = res["multi_thresholds"]
+            self.ax_fl_multi.set_title(f"Multi-Otsu ({mt[0]:+.2f}, {mt[1]:+.2f})", color="#f8fafc", fontsize=9.5, fontweight="bold")
+            self.ax_fl_multi.axis("off")
+
+            self.fig_front_live.tight_layout(pad=1.4)
+            self.canvas_front_live.draw()
+
+            self.lbl_front_results.config(
+                text=(
+                    f"Detected: {info['label']}\n"
+                    f"Confidence: {info['confidence']*100:.0f}% | Otsu t*: {res['otsu_threshold']:+.4f}\n"
+                    f"Water Coverage: {res['mask'].mean()*100:.1f}%"
+                )
+            )
+
+        self.set_status(f"Auto-identified '{source_name}' as {info['label']} ({info['confidence']*100:.0f}%).")
+        return res
+
+    def _upload_and_identify_map(self, show_on_front: bool = True):
+        path = filedialog.askopenfilename(
+            title="Select Any Map Screenshot or Satellite Photo",
+            filetypes=[("Image files", "*.png *.jpg *.jpeg *.tif *.tiff *.bmp"), ("All files", "*.*")]
+        )
+        if not path:
+            return
+        try:
+            if PIL_AVAILABLE:
+                img = Image.open(path).convert("RGB")
+                img.thumbnail((480, 360), Image.Resampling.BILINEAR)
+                arr = np.asarray(img, dtype=np.float64) / 255.0
+            else:
+                arr = matplotlib.image.imread(path)
+            self._apply_single_map_array(arr, os.path.basename(path), show_on_front=show_on_front)
+        except Exception as e:
+            messagebox.showerror("Map Identification Error", str(e))
+
+    def _fetch_landsat_by_region_dialog(self):
+        dlg = tk.Toplevel(self)
+        dlg.title("Fetch Real NASA/USGS Landsat by Coastal Coordinates")
+        dlg.geometry("520x420")
+        dlg.transient(self)
+
+        frm = ttk.Frame(dlg, padding=12)
+        frm.pack(fill="both", expand=True)
+
+        ttk.Label(frm, text="Quick Coastal Regions:", font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        regions = {
+            "Damietta Promontory (Egypt)": "31.74,31.43,31.94,31.56",
+            "Alexandria Coast (Egypt)": "29.85,31.18,30.02,31.28",
+            "Port Said & Suez Canal (Egypt)": "32.16,31.20,32.36,31.33",
+            "Rosetta Nile Mouth (Egypt)": "30.30,31.40,30.50,31.52",
+            "Venice Lagoon (Italy)": "12.22,45.32,12.48,45.48",
+            "Mississippi Delta (USA)": "-89.38,29.05,-89.10,29.24",
+        }
+        var_reg = tk.StringVar(value="Alexandria Coast (Egypt)")
+        var_bbox = tk.StringVar(value=regions["Alexandria Coast (Egypt)"])
+
+        cmb = ttk.Combobox(frm, textvariable=var_reg, values=list(regions.keys()), state="readonly")
+        cmb.pack(fill="x", pady=4)
+        cmb.bind("<<ComboboxSelected>>", lambda _e: var_bbox.set(regions[var_reg.get()]))
+
+        ttk.Label(frm, text="Bounding Box (minLon,minLat,maxLon,maxLat):").pack(anchor="w", pady=(6, 2))
+        ttk.Entry(frm, textvariable=var_bbox).pack(fill="x", pady=2)
+
+        lbl_stat = ttk.Label(frm, text="Click 'Search Scenes' to query USGS Landsat C2 L2.", foreground="#0369a1")
+        lbl_stat.pack(anchor="w", pady=6)
+
+        lb = tk.Listbox(frm, height=8, font=("Consolas", 9))
+        lb.pack(fill="both", expand=True, pady=4)
+        found_scenes = []
+
+        def do_search():
+            nonlocal found_scenes
+            try:
+                bbox = [float(x.strip()) for x in var_bbox.get().split(",")]
+                lbl_stat.config(text="Querying Planetary Computer STAC...")
+                dlg.update()
+                found_scenes = srv.search_landsat_scenes(bbox, max_cloud=15.0, limit=10)
+                lb.delete(0, tk.END)
+                for s in found_scenes:
+                    lb.insert(tk.END, f"{s['date']} | {s['mission']} {s['sensor']} | Cloud {s['cloud_cover']}% | {s['id']}")
+                if found_scenes:
+                    lb.selection_set(0)
+                    lbl_stat.config(text=f"Found {len(found_scenes)} real Landsat scenes. Select one & Fetch.")
+                else:
+                    lbl_stat.config(text="No cloud-free scenes found for that bounding box.")
+            except Exception as ex:
+                lbl_stat.config(text=f"Search error: {ex}")
+
+        def do_fetch():
+            sel = lb.curselection()
+            if not sel or not found_scenes:
+                messagebox.showinfo("Select Scene", "Search and select a scene first.", parent=dlg)
+                return
+            sc_meta = found_scenes[sel[0]]
+            lbl_stat.config(text=f"Downloading Green, NIR, SWIR & RGB for {sc_meta['id']}...")
+            dlg.update()
+            try:
+                res = srv.fetch_landsat_scene_bands(sc_meta["id"], var_bbox.get().strip())
+                arrs = res["_arrays"]
+                self.current_green_band = arrs["green"]
+                self.current_nir_band = arrs["nir"]
+                self.current_swir_band = arrs["swir"]
+                self.current_other_band = arrs["swir"]
+                self.current_preview_rgb = arrs["preview"]
+                self.var_index_type.set("MNDWI")
+                self.var_thresh_method.set("otsu")
+                self.lbl_band_info.config(text=f"Fetched: {res['mission']} ({res['date']})\n{res['stac_item']}")
+                self._compute_water_index_and_mask()
+
+                idx_norm = (self.current_water_index - np.nanmin(self.current_water_index)) / max(
+                    float(np.nanmax(self.current_water_index) - np.nanmin(self.current_water_index)), 1e-9
+                )
+                self.mo_image = idx_norm
+                self.lbl_mo_source.config(text=f"{res['mission']} ({res['date']})")
+                self._run_multi_otsu()
+                self.notebook.select(self.tab_water)
+                self.set_status(f"Fetched & analyzed real {res['mission']} scene ({res['stac_item']}).")
+                dlg.destroy()
+            except Exception as ex:
+                lbl_stat.config(text=f"Fetch error: {ex}")
+
+        btns = ttk.Frame(frm)
+        btns.pack(fill="x", pady=(6, 0))
+        ttk.Button(btns, text="🔍 Search Scenes", style="Accent.TButton", command=do_search).pack(side="left", padx=(0, 6))
+        ttk.Button(btns, text="⚡ Fetch & Apply Algos", style="Action.TButton", command=do_fetch).pack(side="left")
+        ttk.Button(btns, text="Close", command=dlg.destroy).pack(side="right")
 
     def set_status(self, text: str):
         self.status_var.set(text)
@@ -516,6 +732,12 @@ class ShorelineStudioApp(tk.Tk):
 
         btn_demo_scene = ttk.Button(grp_data, text="✨ Generate Coastal Demo Scene", command=self._generate_synthetic_coastal_scene)
         btn_demo_scene.pack(fill="x", pady=3)
+
+        btn_upload_any = ttk.Button(grp_data, text="🗺️ Upload Any Map / Photo (Auto-ID)", style="Accent.TButton", command=lambda: self._upload_and_identify_map(show_on_front=False))
+        btn_upload_any.pack(fill="x", pady=2)
+
+        btn_fetch_any = ttk.Button(grp_data, text="🌍 Fetch Any Coast (Real Landsat)", command=self._fetch_landsat_by_region_dialog)
+        btn_fetch_any.pack(fill="x", pady=2)
 
         btn_load_green = ttk.Button(grp_data, text="📁 Load Green Band (Image)", command=lambda: self._load_band("green"))
         btn_load_green.pack(fill="x", pady=2)

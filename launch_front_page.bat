@@ -1,4 +1,6 @@
 @echo off
-title Shoreline Studio - Web Front Page
+title Shoreline Studio - Interactive Web Front Page Server
 cd /d "%~dp0"
-start "" "front_page.html"
+echo Starting Shoreline Studio Web Server...
+python studio_server.py
+pause
