@@ -3,343 +3,805 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shoreline Analysis & Water Extraction Studio — Live Front Page</title>
+  <title>Shoreline Analysis &amp; Water Extraction Studio</title>
   <link rel="stylesheet" href="web_vendor/leaflet/leaflet.css" />
   <style>
     :root {
-      --bg: #020617;
-      --surface: #0f172a;
-      --surface-2: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-muted: #eef1f5;
+      --ink: #111827;
+      --ink-2: #374151;
+      --ink-3: #6b7280;
+      --rule: #d1d5db;
+      --rule-light: #e5e7eb;
+      --accent: #0c4a6e;
+      --accent-hover: #075985;
+      --accent-tint: #e0f2fe;
+      --ok-ink: #166534;
+      --ok-bg: #dcfce7;
+      --warn-ink: #92400e;
+      --warn-bg: #fef3c7;
+      --radius: 3px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 24px;
+      --s6: 32px;
+      --s7: 44px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #0c1f3a 0%, var(--bg) 55%);
-      color: var(--text);
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
       line-height: 1.5;
-      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      background: rgba(2, 6, 23, 0.90);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 28px;
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: var(--s3) var(--s5);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--s3);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: var(--s3);
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--ink-3);
+      font-family: var(--font-mono);
+    }
+
+    .topnav {
+      display: flex;
+      gap: var(--s4);
+      flex-wrap: wrap;
+    }
+
+    .topnav a {
+      color: var(--ink-2);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: var(--s1) 0;
+      border-bottom: 2px solid transparent;
+    }
+
+    .topnav a:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: var(--s6) var(--s5) var(--s7);
+    }
+
+    .section {
+      padding-bottom: var(--s6);
+      margin-bottom: var(--s6);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .section:last-of-type {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: var(--s3);
+      margin-bottom: var(--s4);
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: var(--s1);
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .section-desc {
+      color: var(--ink-2);
+      font-size: 0.9rem;
+      max-width: 72ch;
+      margin-top: var(--s1);
+    }
+
+    /* Buttons & Controls */
+    button, select {
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      border-radius: var(--radius);
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--surface-muted);
+      border-color: var(--ink-2);
+    }
+
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .segmented button {
+      border: none;
+      border-right: 1px solid var(--rule);
+      border-radius: 0;
+      background: var(--surface);
+      padding: 5px 11px;
+    }
+
+    .segmented button:last-child { border-right: none; }
+    .segmented button.primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: var(--s2);
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Section 1: Execution Footage */
+    .footage-layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: var(--s5);
+      align-items: start;
+    }
+
+    .media-frame {
+      background: #0f172a;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+    }
+
+    .media-frame video,
+    .media-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .media-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--s2);
+      margin-top: var(--s2);
+      font-size: 0.78rem;
+      color: var(--ink-3);
+    }
+
+    .chapter-list {
+      border-top: 1px solid var(--rule);
+      margin-top: var(--s4);
+    }
+
+    .stage-pill {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      align-items: baseline;
+      gap: var(--s2);
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--rule-light);
+      cursor: pointer;
+      background: transparent;
+    }
+
+    .stage-pill:hover {
+      background: var(--surface);
+    }
+
+    .stage-pill.active {
+      background: var(--surface);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .stage-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-3);
+    }
+
+    .stage-pill strong {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink);
+      display: block;
+    }
+
+    .stage-pill small {
+      font-size: 0.78rem;
+      color: var(--ink-3);
+      display: block;
+    }
+
+    .stage-time {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-3);
+    }
+
+    /* Section 2: World Map Picker */
+    .region-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--s2);
+      margin-bottom: var(--s3);
+    }
+
+    .region-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-3);
+      margin-right: var(--s1);
+    }
+
+    .map-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: var(--s4);
+      align-items: stretch;
+    }
+
+    #worldMap {
+      width: 100%;
+      height: 390px;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      background: #e5e7eb;
+      z-index: 1;
+    }
+
+    .map-sidebar {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: var(--s4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s3);
+    }
+
+    .bbox-box {
+      border-bottom: 1px solid var(--rule-light);
+      padding-bottom: var(--s2);
+    }
+
+    .bbox-box .lbl {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .bbox-box .val {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .status-note {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--radius);
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+
+    .status-note.warn {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+    }
+
+    .scene-list {
+      flex: 1;
+      max-height: 240px;
+      overflow-y: auto;
+      border-top: 1px solid var(--rule-light);
+    }
+
+    .scene-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--s2);
+      padding: 8px 2px;
+      border-bottom: 1px solid var(--rule-light);
+    }
+
+    .scene-item button {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .scene-item .smeta strong {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--ink);
+    }
+
+    .scene-item .smeta span {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-3);
+    }
+
+    /* Section 3: Workbench */
+    .upload-strip {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: var(--s3) var(--s4);
+      margin-bottom: var(--s4);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: var(--s3);
     }
 
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; }
-    .brand span {
-      font-size: 0.78rem; color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 3px 9px; border-radius: 999px; font-weight: 600;
+    .upload-strip.dragover {
+      border-color: var(--accent);
+      background: var(--accent-tint);
     }
 
-    nav { display: flex; gap: 8px; flex-wrap: wrap; }
-    nav a {
-      color: var(--muted); text-decoration: none; font-size: 0.87rem;
-      font-weight: 600; padding: 6px 12px; border-radius: 8px; transition: all 0.15s ease;
-    }
-    nav a:hover { color: var(--text); background: var(--surface-2); }
-
-    main {
-      max-width: 1320px; margin: 0 auto; padding: 28px 22px 60px;
-      display: flex; flex-direction: column; gap: 34px;
+    .upload-copy strong {
+      font-size: 0.88rem;
+      display: block;
+      color: var(--ink);
     }
 
-    .hero {
-      display: grid; grid-template-columns: 1.45fr 1fr; gap: 22px; align-items: stretch;
-    }
-    @media (max-width: 980px) { .hero { grid-template-columns: 1fr; } }
-
-    .card {
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid var(--border);
-      border-radius: 16px; padding: 20px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    .upload-copy span {
+      font-size: 0.8rem;
+      color: var(--ink-3);
     }
 
-    .section-tag {
-      display: inline-block; font-size: 0.75rem; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 8px;
+    .landsat-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: var(--s2);
+      margin-bottom: var(--s4);
     }
 
-    .hero-copy h2 { font-size: 1.85rem; line-height: 1.2; margin-bottom: 12px; letter-spacing: -0.02em; }
-    .hero-copy p { color: var(--muted); font-size: 0.95rem; margin-bottom: 16px; }
-
-    .stage-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 18px; }
-    .stage-pill {
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 12px; cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.12s ease;
-    }
-    .stage-pill:hover, .stage-pill.active { border-color: var(--accent); transform: translateY(-1px); }
-    .stage-pill strong { display: block; font-size: 0.84rem; color: var(--text); }
-    .stage-pill small { color: var(--muted); font-size: 0.76rem; }
-
-    .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .metric-box {
-      background: rgba(30, 41, 59, 0.65); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 12px;
-    }
-    .metric-box .val { font-size: 1.15rem; font-weight: 700; color: var(--accent); font-family: Consolas, monospace; }
-    .metric-box .lbl { font-size: 0.76rem; color: var(--muted); }
-
-    .footage-box { display: flex; flex-direction: column; gap: 12px; }
-    .footage-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
-    button, .btn {
-      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 13px; font-size: 0.84rem; font-weight: 600;
-      cursor: pointer; transition: all 0.15s ease;
-    }
-    button:hover { border-color: var(--accent); background: #273549; }
-    button.primary { background: linear-gradient(135deg, #0284c7, #0ea5e9); border-color: #38bdf8; color: #fff; }
-    button.primary:hover { filter: brightness(1.08); }
-    button.success { background: linear-gradient(135deg, #15803d, #16a34a); border-color: #22c55e; color: #fff; }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .video-wrap {
-      position: relative; background: #020617; border: 1px solid var(--border);
-      border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .video-wrap video, .video-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .hidden { display: none !important; }
-
-    /* World Map Picker */
-    .map-grid {
-      display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: stretch;
-    }
-    @media (max-width: 980px) { .map-grid { grid-template-columns: 1fr; } }
-
-    #worldMap {
-      width: 100%; height: 390px; border-radius: 12px; border: 1px solid var(--border);
-      background: #020617; z-index: 1;
-    }
-
-    .map-sidebar {
-      display: flex; flex-direction: column; gap: 12px;
-      background: #0b1222; border: 1px solid var(--border); border-radius: 12px; padding: 14px;
-    }
-
-    .scene-list {
-      display: flex; flex-direction: column; gap: 8px; max-height: 245px; overflow-y: auto;
-    }
-
-    .scene-item {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 9px 11px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    }
-    .scene-item .smeta { font-size: 0.8rem; }
-    .scene-item .smeta strong { color: var(--text); display: block; }
-    .scene-item .smeta span { color: var(--muted); font-size: 0.74rem; font-family: Consolas, monospace; }
-
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 0.78rem; padding: 4px 10px; border-radius: 999px;
-      background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac;
-    }
-    .status-pill.warn {
-      background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d;
-    }
-
-    /* Upload Dropzone */
-    .upload-zone {
-      background: rgba(30, 41, 59, 0.55); border: 2px dashed #475569;
-      border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .upload-zone.dragover { border-color: var(--accent); background: rgba(56, 189, 248, 0.10); }
-
-    /* Landsat Preset Gallery */
-    .lab-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; }
-    .landsat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .landsat-card {
-      background: var(--surface-2); border: 2px solid var(--border); border-radius: 12px;
-      overflow: hidden; cursor: pointer; transition: all 0.16s ease; display: flex; flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
-    .landsat-card:hover { border-color: #60a5fa; transform: translateY(-2px); }
-    .landsat-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22); }
-    .landsat-card img { width: 100%; height: 112px; object-fit: cover; display: block; background: #020617; }
-    .landsat-card .info { padding: 10px; display: flex; flex-direction: column; gap: 4px; }
-    .landsat-card .badge-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--accent); font-weight: 700; }
-    .landsat-card h4 { font-size: 0.85rem; color: var(--text); line-height: 1.25; }
-    .landsat-card p { font-size: 0.74rem; color: var(--muted); }
+
+    .landsat-card:hover {
+      border-color: var(--ink-2);
+    }
+
+    .landsat-card.selected {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+      background: var(--accent-tint);
+    }
+
+    .landsat-card img {
+      width: 100%;
+      height: 88px;
+      object-fit: cover;
+      display: block;
+      background: #111827;
+    }
+
+    .landsat-card .info {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .landsat-card .badge-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .landsat-card h4 {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .landsat-card p {
+      font-size: 0.7rem;
+      color: var(--ink-3);
+    }
 
     .controls-bar {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 16px;
-      align-items: center; justify-content: space-between; margin-bottom: 18px;
-    }
-    .ctrl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.84rem; }
-    .ctrl-group label { color: var(--muted); font-weight: 600; }
-    select, input[type="range"] {
-      background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      border-radius: 7px; padding: 5px 9px; font-size: 0.84rem;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: var(--s3) var(--s4);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s4);
+      margin-bottom: var(--s4);
     }
 
-    .outputs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
-    @media (max-width: 1100px) { .outputs-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 600px) { .outputs-grid { grid-template-columns: 1fr; } }
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      flex-wrap: wrap;
+    }
+
+    .ctrl-group label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      width: 130px;
+    }
+
+    .outputs-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--s3);
+      margin-bottom: var(--s4);
+    }
 
     .panel {
-      background: #0b1222; border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: var(--s2);
     }
-    .panel-title { font-size: 0.82rem; font-weight: 700; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
-    .panel-title span { color: var(--accent); font-family: Consolas, monospace; font-size: 0.75rem; }
-    .panel canvas { width: 100%; aspect-ratio: 360 / 240; border-radius: 8px; background: #020617; image-rendering: auto; }
 
-    .bottom-analytics { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
-    @media (max-width: 900px) { .bottom-analytics { grid-template-columns: 1fr; } }
-    #histCanvas { width: 100%; height: 235px; background: #0b1222; border: 1px solid var(--border); border-radius: 10px; }
-
-    .stats-table {
-      background: #0b1222; border: 1px solid var(--border); border-radius: 10px;
-      padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: var(--s2);
     }
-    .stat-row {
-      display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(51, 65, 85, 0.7);
-      padding-bottom: 6px; font-size: 0.85rem; gap: 8px;
+
+    .panel-title span {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-3);
     }
-    .stat-row span:first-child { color: var(--muted); }
-    .stat-row span:last-child { font-family: Consolas, monospace; font-weight: 700; color: var(--accent); text-align: right; }
 
-    .dsas-showcase { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; align-items: center; }
-    @media (max-width: 950px) { .dsas-showcase { grid-template-columns: 1fr; } }
-    .dsas-showcase img { width: 100%; border-radius: 12px; border: 1px solid var(--border); background: #fff; }
+    .panel canvas {
+      width: 100%;
+      aspect-ratio: 360 / 240;
+      display: block;
+      background: #111827;
+      border-radius: 2px;
+    }
 
-    footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 18px; border-top: 1px solid var(--border); }
+    .bottom-analytics {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: var(--s4);
+      align-items: start;
+    }
+
+    .hist-wrap {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: var(--s2);
+    }
+
+    #histCanvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 760 / 235;
+      display: block;
+    }
+
+    .telemetry-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+    }
+
+    .telemetry-table tr {
+      border-bottom: 1px solid var(--rule-light);
+    }
+
+    .telemetry-table tr:last-child { border-bottom: none; }
+
+    .telemetry-table th,
+    .telemetry-table td {
+      padding: 8px 12px;
+      font-size: 0.81rem;
+      text-align: left;
+    }
+
+    .telemetry-table th {
+      font-weight: 500;
+      color: var(--ink-3);
+      width: 48%;
+    }
+
+    .telemetry-table td {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: right;
+    }
+
+    /* Section 4: DSAS */
+    .dsas-layout {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: var(--s5);
+      align-items: start;
+    }
+
+    .dsas-figure {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: var(--s2);
+    }
+
+    .dsas-figure img {
+      width: 100%;
+      display: block;
+    }
+
+    footer {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: var(--s4) var(--s5) var(--s6);
+      font-size: 0.78rem;
+      color: var(--ink-3);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--s2);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .landsat-grid { grid-template-columns: repeat(3, 1fr); }
+      .outputs-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 900px) {
+      .footage-layout,
+      .map-layout,
+      .bottom-analytics,
+      .dsas-layout {
+        grid-template-columns: 1fr;
+      }
+      #worldMap { height: 320px; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar-inner, main, footer { padding-left: var(--s4); padding-right: var(--s4); }
+      .landsat-grid { grid-template-columns: repeat(2, 1fr); }
+      .outputs-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <h1>🌊 Shoreline Analysis &amp; Water Extraction Studio</h1>
-      <span>NDWI • MNDWI • Otsu • Multi-Otsu • World Map + Auto-ID</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>Shoreline Analysis &amp; Water Extraction Studio</h1>
+        <span class="brand-sub">NDWI / MNDWI / Otsu / Multi-Otsu / DSAS</span>
+      </div>
+      <nav class="topnav" aria-label="Primary sections">
+        <a href="#footage">Execution Footage</a>
+        <a href="#world-map">World Map Picker</a>
+        <a href="#landsat-lab">Analysis Workbench</a>
+        <a href="#dsas">DSAS Study</a>
+      </nav>
     </div>
-    <nav>
-      <a href="#footage">🎬 Real Footage</a>
-      <a href="#world-map">🌍 World Map Picker</a>
-      <a href="#landsat-lab">🛰️ Landsat &amp; Map Upload Lab</a>
-      <a href="#dsas">📐 DSAS Output</a>
-    </nav>
   </header>
 
   <main>
-    <!-- 1. HERO: REAL FOOTAGE OF THE TOOL & ALGOS WORKING -->
-    <section id="footage" class="hero">
-      <div class="card footage-box">
-        <div class="footage-header">
-          <div>
-            <span class="section-tag">Real Algorithm Execution Footage</span>
-            <h3 style="font-size:1.15rem;">Live Pipeline Capture: Real Landsat Water Extraction &amp; DSAS</h3>
-          </div>
-          <div class="btn-row">
-            <button id="btnToggleVideo" class="primary" onclick="setMediaMode('mp4')">🎬 MP4 Video</button>
-            <button id="btnToggleGif" onclick="setMediaMode('gif')">🎞️ Animated GIF</button>
-          </div>
+    <!-- 01. REAL ALGORITHM EXECUTION FOOTAGE -->
+    <section id="footage" class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">01 / Execution Capture</div>
+          <h2 class="section-title">Algorithm Pipeline Footage</h2>
+          <p class="section-desc">
+            Recorded execution of <code>shoreline_tools.py</code> processing real USGS Landsat Collection 2 Level-2
+            surface reflectance imagery across Damietta Promontory (1988–2026) and multi-temporal DSAS transects.
+          </p>
         </div>
-
-        <div class="video-wrap">
-          <video id="algoVideo" controls autoplay loop muted playsinline>
-            <source src="media/algo_footage.mp4" type="video/mp4" />
-          </video>
-          <img id="algoGif" class="hidden" src="media/algo_footage.gif" alt="Real algorithm execution footage" />
-        </div>
-
-        <div class="btn-row" style="justify-content: space-between; font-size:0.82rem; color:var(--muted);">
-          <span>Captured from real NASA/USGS Landsat scenes + <code>shoreline_tools.py</code></span>
-          <span>Click a stage card on the right to seek</span>
+        <div class="segmented" role="group" aria-label="Footage format">
+          <button id="btnToggleVideo" class="primary" onclick="setMediaMode('mp4')">MP4 Video</button>
+          <button id="btnToggleGif" onclick="setMediaMode('gif')">Animated GIF</button>
         </div>
       </div>
 
-      <div class="card hero-copy">
-        <span class="section-tag">Automated Coastal Remote Sensing</span>
-        <h2>Identify Real Maps, Fetch Any Coast, and Extract Shorelines Live</h2>
-        <p>
-          Explore real execution footage, pick any coastline on Earth on the World Map to pull real
-          NASA/USGS Landsat bands, or upload any Google Maps / OSM / satellite image for instant
-          auto-identification and Otsu + Multi-Otsu shoreline extraction.
-        </p>
-
-        <div class="stage-pills">
-          <div class="stage-pill active" onclick="seekStage(0, this)">
-            <strong>1. Band Scan → MNDWI</strong>
-            <small>Real Landsat 8 Damietta scan</small>
+      <div class="footage-layout">
+        <div>
+          <div class="media-frame">
+            <video id="algoVideo" controls autoplay loop muted playsinline>
+              <source src="media/algo_footage.mp4" type="video/mp4" />
+            </video>
+            <img id="algoGif" class="hidden" src="media/algo_footage.gif" alt="Recorded algorithm pipeline execution" />
           </div>
-          <div class="stage-pill" onclick="seekStage(3.1, this)">
-            <strong>2. Otsu Sweep &amp; Multi-Otsu</strong>
-            <small>Max σ²(t) + DP class cutoffs</small>
-          </div>
-          <div class="stage-pill" onclick="seekStage(6.1, this)">
-            <strong>3. Multi-Year 1988→2026</strong>
-            <small>Damietta real coastline series</small>
-          </div>
-          <div class="stage-pill" onclick="seekStage(9.1, this)">
-            <strong>4. DSAS Transects &amp; Rates</strong>
-            <small>61 stations: EPR, LRR &amp; WLR</small>
+          <div class="media-caption">
+            <span>Source: <code>media/algo_footage.mp4</code> (144 frames, 12 fps)</span>
+            <span>Select a stage on the right to jump to that segment</span>
           </div>
         </div>
 
-        <div class="metrics-grid">
-          <div class="metric-box">
-            <div class="val">6 Real Scenes</div>
-            <div class="lbl">Cached USGS Landsat 4–9</div>
-          </div>
-          <div class="metric-box">
-            <div class="val">Any Coast</div>
-            <div class="lbl">Live World Map STAC Fetch</div>
-          </div>
-          <div class="metric-box">
-            <div class="val">Auto-ID</div>
-            <div class="lbl">Cartographic &amp; RGB Map Upload</div>
-          </div>
-          <div class="metric-box">
-            <div class="val">O(K · L²)</div>
-            <div class="lbl">Exact Multi-Otsu + Otsu</div>
+        <div>
+          <div style="font-size:0.82rem; font-weight:600; color:var(--ink-2);">Pipeline Chapters</div>
+          <div class="chapter-list">
+            <div class="stage-pill active" onclick="seekStage(0, this)">
+              <span class="stage-num">01</span>
+              <div>
+                <strong>Band Scan to MNDWI</strong>
+                <small>Real Landsat 8 Damietta (Green &amp; SWIR1)</small>
+              </div>
+              <span class="stage-time">00:00</span>
+            </div>
+            <div class="stage-pill" onclick="seekStage(3.1, this)">
+              <span class="stage-num">02</span>
+              <div>
+                <strong>Otsu Variance Sweep &amp; Multi-Otsu</strong>
+                <small>Between-class variance peak &amp; DP cutoffs</small>
+              </div>
+              <span class="stage-time">00:03</span>
+            </div>
+            <div class="stage-pill" onclick="seekStage(6.1, this)">
+              <span class="stage-num">03</span>
+              <div>
+                <strong>Multi-Year Shoreline Stacking</strong>
+                <small>1988, 2002, 2005, and 2026 contours</small>
+              </div>
+              <span class="stage-time">00:06</span>
+            </div>
+            <div class="stage-pill" onclick="seekStage(9.1, this)">
+              <span class="stage-num">04</span>
+              <div>
+                <strong>DSAS Transect Casting &amp; Rates</strong>
+                <small>61 perpendicular stations (EPR, LRR, WLR)</small>
+              </div>
+              <span class="stage-time">00:09</span>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. INTERACTIVE WORLD MAP PICKER -> REAL LANDSAT FETCHER -->
-    <section id="world-map" class="card">
-      <div class="lab-header" style="margin-bottom: 12px;">
+    <!-- 02. INTERACTIVE WORLD MAP PICKER -->
+    <section id="world-map" class="section">
+      <div class="section-head">
         <div>
-          <span class="section-tag">Feature 1 • Real World Map Picker</span>
-          <h2 style="font-size:1.45rem;">Pan Anywhere on Earth &amp; Fetch Real Landsat Bands for That Map Region</h2>
-          <p style="color:var(--muted); font-size:0.89rem; margin-top:4px;">
-            Move/zoom the map over any coastline, then search Microsoft Planetary Computer's USGS Landsat archive
-            for cloud-free imagery of the visible viewport and apply MNDWI/NDWI + Otsu directly.
+          <div class="section-kicker">02 / Geographic Selection</div>
+          <h2 class="section-title">World Map &amp; Live USGS Landsat Query</h2>
+          <p class="section-desc">
+            Position the map over any coastline to query Planetary Computer STAC for cloud-free Landsat scenes,
+            then fetch calibrated Green, NIR, and SWIR bands directly into the workbench.
           </p>
         </div>
-        <div id="backendStatusPill" class="status-pill warn">Checking local STAC backend...</div>
+        <span id="backendStatusPill" class="status-note warn">Checking local STAC backend...</span>
       </div>
 
-      <div class="btn-row" style="margin-bottom: 12px;">
-        <span style="font-size:0.82rem; color:var(--muted); font-weight:600;">Quick Jump Coasts:</span>
+      <div class="region-bar">
+        <span class="region-label">Coastal presets:</span>
         <button onclick="jumpMap(31.50, 31.84, 12)">Damietta Promontory</button>
         <button onclick="jumpMap(31.23, 29.93, 12)">Alexandria Coast</button>
         <button onclick="jumpMap(31.26, 32.27, 12)">Port Said &amp; Suez</button>
@@ -348,20 +810,18 @@
         <button onclick="jumpMap(29.15, -89.25, 11)">Mississippi Delta</button>
       </div>
 
-      <div class="map-grid">
+      <div class="map-layout">
         <div id="worldMap"></div>
         <div class="map-sidebar">
-          <div style="font-size:0.82rem; color:var(--muted);">
-            <strong>Selected Map Bounds:</strong>
-            <div id="mapBboxLabel" style="font-family:Consolas,monospace; color:var(--accent); margin-top:2px;">-</div>
+          <div class="bbox-box">
+            <div class="lbl">Query Bounding Box (minLon, minLat, maxLon, maxLat)</div>
+            <div id="mapBboxLabel" class="val">-</div>
           </div>
 
-          <div class="btn-row">
-            <button id="btnSearchMap" class="primary" style="flex:1;" onclick="searchLandsatAtMap()">🔍 Find Real Landsat Scenes Here</button>
-          </div>
+          <button id="btnSearchMap" class="primary" onclick="searchLandsatAtMap()">Search Real Landsat Scenes</button>
 
-          <div id="mapStatusText" style="font-size:0.8rem; color:var(--muted);">
-            Pan/zoom the map to any coast and click "Find Real Landsat Scenes Here".
+          <div id="mapStatusText" style="font-size:0.8rem; color:var(--ink-2);">
+            Pan or zoom the map to a coastline and run a STAC query.
           </div>
 
           <div id="mapSceneList" class="scene-list"></div>
@@ -369,45 +829,43 @@
       </div>
     </section>
 
-    <!-- 3. INTERACTIVE PREDETERMINED LANDSAT + SINGLE-IMAGE MAP UPLOAD LAB -->
-    <section id="landsat-lab" class="card">
-      <div class="lab-header">
+    <!-- 03. ANALYSIS WORKBENCH -->
+    <section id="landsat-lab" class="section">
+      <div class="section-head">
         <div>
-          <span class="section-tag">Feature 2 • Cached Landsat Scenes &amp; Smart Map Uploader</span>
-          <h2 style="font-size:1.45rem;">Select a Real Landsat Photo or Upload Any Map / Satellite Image</h2>
-          <p style="color:var(--muted); font-size:0.89rem; margin-top:4px;">
-            Choose one of the 6 cached NASA/USGS Landsat scenes, a scene fetched from the World Map above,
-            or upload any map screenshot / satellite photo (auto-identified between Cartographic Map, Satellite RGB, and Grayscale).
+          <div class="section-kicker">03 / Interactive Workbench</div>
+          <h2 class="section-title">Landsat Scene Selector &amp; Single-Image Map Classifier</h2>
+          <p class="section-desc">
+            Select a cached NASA/USGS Landsat scene, load a scene fetched from the map above, or upload any
+            map screenshot or aerial photo for automatic classification and shoreline extraction.
           </p>
         </div>
         <div class="btn-row">
-          <button class="primary" onclick="animatePipelineOnSelected()">▶ Watch Live Scan &amp; Otsu Sweep</button>
-          <button class="success" onclick="applyAlgorithmsToSelected()">⚡ Apply Instantly</button>
+          <button onclick="animatePipelineOnSelected()">Animate Scan &amp; Sweep</button>
+          <button class="primary" onclick="applyAlgorithmsToSelected()">Recompute</button>
         </div>
       </div>
 
-      <!-- Smart Single-Image Upload Dropzone -->
-      <div id="uploadZone" class="upload-zone">
-        <div>
-          <strong style="font-size:0.95rem;">🗺️ Upload Any Real Map or Satellite Image (Auto-Identified)</strong>
-          <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;">
-            Drop a Google Maps / OpenStreetMap screenshot, nautical chart, or coastal photo here — or click Upload.
-          </div>
+      <!-- Single-Image Upload Toolbar -->
+      <div id="uploadZone" class="upload-strip">
+        <div class="upload-copy">
+          <strong>Upload Custom Map or Satellite Image</strong>
+          <span>Drop a PNG/JPG (Google Maps, OpenStreetMap, nautical chart, or RGB photo) for automatic classification.</span>
         </div>
         <div class="btn-row">
-          <span id="detectedMapBadge" class="status-pill hidden">Detected: -</span>
+          <span id="detectedMapBadge" class="status-note hidden">Detected: -</span>
           <input id="fileUploadInput" type="file" accept="image/*" class="hidden" onchange="handleMapFileUpload(this.files[0])" />
-          <button class="primary" onclick="document.getElementById('fileUploadInput').click()">📁 Upload Map / Photo</button>
+          <button class="primary" onclick="document.getElementById('fileUploadInput').click()">Upload Image</button>
         </div>
       </div>
 
-      <!-- Predetermined Landsat Photos Grid -->
+      <!-- Predetermined Landsat Scenes -->
       <div id="landsatGrid" class="landsat-grid"></div>
 
-      <!-- Algorithm Parameters Bar -->
+      <!-- Parameters Bar -->
       <div class="controls-bar">
         <div class="ctrl-group" id="bandIndexGroup">
-          <label for="selIndex">Algorithm / Index:</label>
+          <label for="selIndex">Water Index</label>
           <select id="selIndex" onchange="applyAlgorithmsToSelected()">
             <option value="MNDWI">MNDWI (Green - SWIR) / (Green + SWIR)</option>
             <option value="NDWI">NDWI (Green - NIR) / (Green + NIR)</option>
@@ -415,7 +873,7 @@
         </div>
 
         <div class="ctrl-group hidden" id="singleMapModeGroup">
-          <label for="selMapMode">Map Classifier Mode:</label>
+          <label for="selMapMode">Classifier</label>
           <select id="selMapMode" onchange="applyAlgorithmsToSelected()">
             <option value="auto">Auto-Identify Map Type</option>
             <option value="cartographic">Cartographic Map (OSM / Google)</option>
@@ -425,18 +883,18 @@
         </div>
 
         <div class="ctrl-group">
-          <label for="selThreshMode">Thresholding:</label>
+          <label for="selThreshMode">Threshold</label>
           <select id="selThreshMode" onchange="onThreshModeChange()">
-            <option value="otsu">Automatic Otsu (Max σ²)</option>
-            <option value="zero">Zero Threshold (t = 0.00)</option>
-            <option value="manual">Manual Threshold</option>
+            <option value="otsu">Automatic Otsu</option>
+            <option value="zero">Zero (t = 0.00)</option>
+            <option value="manual">Manual</option>
           </select>
-          <input id="manualSlider" type="range" min="-0.85" max="0.85" step="0.01" value="0.00" oninput="onManualSlider()" />
-          <span id="manualVal" style="font-family:Consolas,monospace; min-width:56px;">t = 0.00</span>
+          <input id="manualSlider" type="range" min="-0.85" max="0.85" step="0.01" value="0.00" oninput="onManualSlider()" aria-label="Manual threshold" />
+          <span id="manualVal" class="mono" style="min-width:62px; font-size:0.8rem;">t = 0.00</span>
         </div>
 
         <div class="ctrl-group">
-          <label for="selClasses">Multi-Otsu (K):</label>
+          <label for="selClasses">Multi-Otsu Classes</label>
           <select id="selClasses" onchange="applyAlgorithmsToSelected()">
             <option value="2">2 Classes</option>
             <option value="3" selected>3 Classes</option>
@@ -446,76 +904,88 @@
         </div>
       </div>
 
-      <!-- 4 Visual Output Canvases -->
+      <!-- 4-Panel Output -->
       <div class="outputs-grid">
         <div class="panel">
-          <div class="panel-title">1. Input Photo / Map <span id="lblMissionTag">Landsat 8 OLI</span></div>
+          <div class="panel-title">01 Input Image <span id="lblMissionTag">Landsat 8 OLI</span></div>
           <canvas id="cvInput" width="360" height="240"></canvas>
         </div>
         <div class="panel">
-          <div class="panel-title">2. Water Index Heatmap <span id="lblIndexTag">MNDWI</span></div>
+          <div class="panel-title">02 Water Index <span id="lblIndexTag">MNDWI</span></div>
           <canvas id="cvIndex" width="360" height="240"></canvas>
         </div>
         <div class="panel">
-          <div class="panel-title">3. Water Mask &amp; Shoreline <span id="lblOtsuTag">t* = 0.000</span></div>
+          <div class="panel-title">03 Mask &amp; Shoreline <span id="lblOtsuTag">t = 0.000</span></div>
           <canvas id="cvMask" width="360" height="240"></canvas>
         </div>
         <div class="panel">
-          <div class="panel-title">4. Multi-Otsu Segmentation <span id="lblMultiTag">K = 3</span></div>
+          <div class="panel-title">04 Multi-Otsu <span id="lblMultiTag">K = 3</span></div>
           <canvas id="cvMulti" width="360" height="240"></canvas>
         </div>
       </div>
 
-      <!-- Histogram + Metrics -->
+      <!-- Histogram & Telemetry -->
       <div class="bottom-analytics">
-        <div>
+        <div class="hist-wrap">
           <canvas id="histCanvas" width="760" height="235"></canvas>
         </div>
-        <div class="stats-table">
-          <div class="stat-row"><span>Active Source</span><span id="stScene">-</span></div>
-          <div class="stat-row"><span>Scene / Map Classification</span><span id="stSceneId">-</span></div>
-          <div class="stat-row"><span>Resolution / Uncertainty</span><span id="stRes">-</span></div>
-          <div class="stat-row"><span>Active Threshold (t)</span><span id="stThresh">-</span></div>
-          <div class="stat-row"><span>Water Coverage</span><span id="stWaterPct">-</span></div>
-          <div class="stat-row"><span>Shoreline Contour Pixels</span><span id="stContour">-</span></div>
-          <div class="stat-row"><span>Multi-Otsu DP Cutoffs</span><span id="stMulti">-</span></div>
-          <div class="stat-row"><span>Browser Compute Time</span><span id="stTime">-</span></div>
-        </div>
+        <table class="telemetry-table" aria-label="Computed metrics">
+          <tbody>
+            <tr><th>Active Source</th><td id="stScene">-</td></tr>
+            <tr><th>Scene / Map Type</th><td id="stSceneId">-</td></tr>
+            <tr><th>Resolution / Scale</th><td id="stRes">-</td></tr>
+            <tr><th>Threshold (t)</th><td id="stThresh">-</td></tr>
+            <tr><th>Water Coverage</th><td id="stWaterPct">-</td></tr>
+            <tr><th>Shoreline Contour</th><td id="stContour">-</td></tr>
+            <tr><th>Multi-Otsu Cutoffs</th><td id="stMulti">-</td></tr>
+            <tr><th>Compute Time</th><td id="stTime">-</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
-    <!-- 4. DSAS STUDY SUMMARY -->
-    <section id="dsas" class="card dsas-showcase">
-      <div>
-        <img src="el_quilish_2023_analysis_plot.png" alt="El-Quilish 2023 DSAS Analysis Plot" />
+    <!-- 04. DSAS CASE STUDY -->
+    <section id="dsas" class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">04 / Multi-Temporal Change</div>
+          <h2 class="section-title">Damietta Promontory DSAS Analysis (El-Quilish et al., 2023)</h2>
+        </div>
       </div>
-      <div>
-        <span class="section-tag">Multi-Temporal DSAS Output</span>
-        <h2 style="font-size:1.45rem; margin-bottom:10px;">El-Quilish et al. (2023) — Damietta Promontory Case Study</h2>
-        <p style="color:var(--muted); font-size:0.92rem; margin-bottom:14px;">
-          Extracting shorelines across Landsat 1 MSS (1972), Landsat 2 MSS (1978), Landsat 3 MSS (1982),
-          and Landsat 4 TM (1988) enables USGS DSAS transect analysis across 15 km of Mediterranean coastline:
-        </p>
-        <div class="stats-table">
-          <div class="stat-row"><span>Baseline Length &amp; Spacing</span><span>15,000 m / 250 m</span></div>
-          <div class="stat-row"><span>Total Perpendicular Transects</span><span>61 Stations</span></div>
-          <div class="stat-row"><span>Promontory Tip Retreat</span><span>&gt; 420 m (1972–1988)</span></div>
-          <div class="stat-row"><span>Peak Erosion Rate (LRR)</span><span>-27.2 m/yr</span></div>
-          <div class="stat-row"><span>Ras El-Bar Groin Stabilization</span><span>+2.2 m/yr accretion</span></div>
+
+      <div class="dsas-layout">
+        <div class="dsas-figure">
+          <img src="el_quilish_2023_analysis_plot.png" alt="El-Quilish 2023 DSAS shoreline change analysis plot" />
+        </div>
+        <div>
+          <p style="color:var(--ink-2); font-size:0.9rem; margin-bottom:var(--s4);">
+            Shorelines extracted from Landsat 1 MSS (1972), Landsat 2 MSS (1978), Landsat 3 MSS (1982),
+            and Landsat 4 TM (1988) evaluated along 61 perpendicular transects spanning 15 km of Mediterranean coast.
+          </p>
+          <table class="telemetry-table" aria-label="DSAS summary metrics">
+            <tbody>
+              <tr><th>Baseline / Spacing</th><td>15,000 m / 250 m</td></tr>
+              <tr><th>Perpendicular Transects</th><td>61 stations</td></tr>
+              <tr><th>Promontory Tip Retreat</th><td>&gt; 420 m (1972–1988)</td></tr>
+              <tr><th>Peak Erosion Rate (LRR)</th><td>-27.2 m/yr</td></tr>
+              <tr><th>Ras El-Bar Stabilization</th><td>+2.2 m/yr accretion</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    Shoreline Analysis &amp; Water Extraction Studio • Powered by <code>shoreline_tools.py</code>, <code>map_identifier.py</code>, <code>studio_server.py</code>, and <code>gui_app.py</code>
+    <span>Shoreline Analysis &amp; Water Extraction Studio</span>
+    <span class="mono">shoreline_tools.py • map_identifier.py • studio_server.py • gui_app.py</span>
   </footer>
 
   <script src="web_vendor/leaflet/leaflet.js"></script>
   <script src="landsat_presets/web_presets.js"></script>
   <script>
     // =========================================================================
-    // 1. REAL REMOTE SENSING, OTSU & MAP-IDENTIFIER ALGORITHMS IN JS
+    // 1. REMOTE SENSING, OTSU & MAP-IDENTIFIER ALGORITHMS
     // =========================================================================
     function decodeB64Bytes(b64) {
       const bin = atob(b64);
@@ -734,7 +1204,7 @@
 
     let presets = [...(window.LANDSAT_PRESETS || [])];
     let selectedPreset = presets[3] || presets[0];
-    let customUploadedMap = null; // { name, width, height, rgba, dataUrl }
+    let customUploadedMap = null;
     let animTimer = null;
 
     function setMediaMode(mode) {
@@ -776,7 +1246,7 @@
               <span>${p.date || Math.floor(p.year)}</span>
             </div>
             <h4>${p.location}</h4>
-            <p>${p.bands} (${p.recommended_index})</p>
+            <p>${p.recommended_index}</p>
           </div>
         `;
         grid.appendChild(card);
@@ -866,9 +1336,9 @@
             const [r, g, b] = cividisColor((idxArr[i] + 1.0) * 0.5);
             imgIdx.data[p] = r; imgIdx.data[p + 1] = g; imgIdx.data[p + 2] = b; imgIdx.data[p + 3] = 255;
           } else if (y === maxRow) {
-            imgIdx.data[p] = 245; imgIdx.data[p + 1] = 158; imgIdx.data[p + 2] = 11; imgIdx.data[p + 3] = 255;
+            imgIdx.data[p] = 217; imgIdx.data[p + 1] = 119; imgIdx.data[p + 2] = 6; imgIdx.data[p + 3] = 255;
           } else {
-            imgIdx.data[p] = 10; imgIdx.data[p + 1] = 16; imgIdx.data[p + 2] = 32; imgIdx.data[p + 3] = 255;
+            imgIdx.data[p] = 17; imgIdx.data[p + 1] = 24; imgIdx.data[p + 2] = 39; imgIdx.data[p + 3] = 255;
           }
         }
       }
@@ -899,7 +1369,7 @@
             }
           }
           if (isEdge) {
-            imgMask.data[p] = 239; imgMask.data[p + 1] = 68; imgMask.data[p + 2] = 68; imgMask.data[p + 3] = 255;
+            imgMask.data[p] = 220; imgMask.data[p + 1] = 38; imgMask.data[p + 2] = 38; imgMask.data[p + 3] = 255;
           } else if (isW) {
             imgMask.data[p] = 14; imgMask.data[p + 1] = 148; imgMask.data[p + 2] = 228; imgMask.data[p + 3] = 255;
           } else {
@@ -932,7 +1402,7 @@
       const cv = document.getElementById("histCanvas");
       const ctx = cv.getContext("2d");
       const W = cv.width, H = cv.height;
-      ctx.fillStyle = "#0b1222";
+      ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, W, H);
 
       const padL = 42, padR = 20, padT = 26, padB = 28;
@@ -945,7 +1415,7 @@
       }
       const toX = v => padL + ((v + 1.0) / 2.0) * pw;
 
-      ctx.strokeStyle = "rgba(100, 116, 139, 0.25)";
+      ctx.strokeStyle = "#e5e7eb";
       ctx.lineWidth = 1;
       for (let g = 0; g <= 4; g++) {
         const y = padT + (ph * g) / 4;
@@ -953,15 +1423,15 @@
       }
 
       const bw = Math.max(2, pw / hist.length);
-      ctx.fillStyle = "rgba(56, 189, 248, 0.50)";
+      ctx.fillStyle = "rgba(12, 74, 110, 0.35)";
       for (let i = 0; i < hist.length; i++) {
         const x = toX(centers[i]) - bw * 0.5;
         const bh = (hist[i] / maxH) * ph;
         ctx.fillRect(x, padT + ph - bh, bw, bh);
       }
 
-      ctx.strokeStyle = "#f59e0b";
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 2;
       ctx.beginPath();
       for (let i = 0; i < centers.length; i++) {
         const x = toX(centers[i]);
@@ -972,24 +1442,24 @@
 
       multiCutoffs.forEach((mt, idx) => {
         const x = toX(mt);
-        ctx.strokeStyle = idx % 2 === 0 ? "#22c55e" : "#a855f7";
+        ctx.strokeStyle = idx % 2 === 0 ? "#15803d" : "#6d28d9";
         ctx.setLineDash([4, 4]);
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
       });
 
       const tx = toX(activeThresh);
-      ctx.strokeStyle = "#ef4444";
+      ctx.strokeStyle = "#dc2626";
       ctx.setLineDash([6, 4]);
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, padT + ph); ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 12px Segoe UI, sans-serif";
-      ctx.fillText("Index Histogram, Otsu Variance (Orange), & Active Threshold (Red)", padL, 17);
+      ctx.fillStyle = "#111827";
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.fillText("Index Distribution (Blue), Otsu Variance (Amber), Active Threshold (Red)", padL, 17);
 
-      ctx.fillStyle = "#94a3b8";
+      ctx.fillStyle = "#6b7280";
       ctx.font = "11px Consolas, monospace";
       [-1.0, -0.5, 0.0, 0.5, 1.0].forEach(tick => ctx.fillText(tick.toFixed(1), toX(tick) - 10, H - 8));
     }
@@ -1059,13 +1529,13 @@
         document.getElementById("lblIndexTag").textContent = active.mapInfo.effective_mode.toUpperCase();
         document.getElementById("stScene").textContent = customUploadedMap.name;
         document.getElementById("stSceneId").textContent = `${active.mapInfo.label}`;
-        document.getElementById("stRes").textContent = `${active.W}×${active.H} px (Uploaded RGB)`;
+        document.getElementById("stRes").textContent = `${active.W}x${active.H} px (Uploaded RGB)`;
       } else {
         document.getElementById("lblMissionTag").textContent = `${selectedPreset.mission} (${selectedPreset.date || Math.floor(selectedPreset.year)})`;
         document.getElementById("lblIndexTag").textContent = active.indexName;
         document.getElementById("stScene").textContent = `${selectedPreset.mission} ${selectedPreset.sensor} (${selectedPreset.date || Math.floor(selectedPreset.year)})`;
         document.getElementById("stSceneId").textContent = selectedPreset.stac_item || selectedPreset.id;
-        document.getElementById("stRes").textContent = `${selectedPreset.resolution_m} m (±${selectedPreset.uncertainty_m} m)`;
+        document.getElementById("stRes").textContent = `${selectedPreset.resolution_m} m (+/- ${selectedPreset.uncertainty_m} m)`;
       }
 
       document.getElementById("lblOtsuTag").textContent = `t = ${thresh >= 0 ? "+" : ""}${thresh.toFixed(3)}`;
@@ -1140,7 +1610,6 @@
 
       function updateSelectionBox() {
         const b = worldMap.getBounds();
-        // Use central 72% of viewport so Landsat fetches crisp coastal framing
         const padLat = (b.getNorth() - b.getSouth()) * 0.14;
         const padLon = (b.getEast() - b.getWest()) * 0.14;
         const minLat = b.getSouth() + padLat;
@@ -1152,13 +1621,16 @@
 
         const rectBounds = [[minLat, minLon], [maxLat, maxLon]];
         if (!mapRect) {
-          mapRect = L.rectangle(rectBounds, { color: "#38bdf8", weight: 2, fillOpacity: 0.08 }).addTo(worldMap);
+          mapRect = L.rectangle(rectBounds, { color: "#0c4a6e", weight: 2, fillOpacity: 0.08 }).addTo(worldMap);
         } else {
           mapRect.setBounds(rectBounds);
         }
       }
 
       worldMap.on("moveend", updateSelectionBox);
+      window.addEventListener("resize", () => {
+        if (worldMap) worldMap.invalidateSize();
+      });
       updateSelectionBox();
     }
 
@@ -1169,8 +1641,8 @@
     async function checkBackendHealth() {
       const pill = document.getElementById("backendStatusPill");
       if (window.location.protocol === "file:") {
-        pill.textContent = "Opened via file:// — run launch_front_page.bat for Live World Map fetch";
-        pill.className = "status-pill warn";
+        pill.textContent = "Offline file:// mode — run launch_front_page.bat for Live STAC";
+        pill.className = "status-note warn";
         return;
       }
       try {
@@ -1178,12 +1650,12 @@
         const data = await resp.json();
         if (data.ok) {
           backendConnected = true;
-          pill.textContent = "STAC Backend Connected (Live NASA/USGS Landsat Fetch Ready)";
-          pill.className = "status-pill";
+          pill.textContent = "STAC Backend Connected";
+          pill.className = "status-note";
         }
       } catch (_e) {
         pill.textContent = "STAC Backend Offline — run python studio_server.py";
-        pill.className = "status-pill warn";
+        pill.className = "status-note warn";
       }
     }
 
@@ -1193,12 +1665,12 @@
       const btn = document.getElementById("btnSearchMap");
 
       if (!backendConnected) {
-        statusEl.textContent = "Start 'launch_front_page.bat' (or 'python studio_server.py') to search live USGS Landsat scenes.";
+        statusEl.textContent = "Start launch_front_page.bat (or python studio_server.py) to search USGS Landsat scenes.";
         return;
       }
 
       btn.disabled = true;
-      statusEl.textContent = `Searching cloud-free Landsat scenes for ${currentMapBboxStr}...`;
+      statusEl.textContent = `Querying cloud-free Landsat scenes for ${currentMapBboxStr}...`;
       listEl.innerHTML = "";
 
       try {
@@ -1207,10 +1679,10 @@
         if (!data.ok) throw new Error(data.error || "Search failed");
         const scenes = data.scenes || [];
         if (scenes.length === 0) {
-          statusEl.textContent = "No cloud-free (<15%) Landsat scenes found here. Try zooming out or shifting slightly.";
+          statusEl.textContent = "No cloud-free (<15%) Landsat scenes found here. Zoom out or pan slightly.";
           return;
         }
-        statusEl.textContent = `Found ${scenes.length} real Landsat scenes covering this map area:`;
+        statusEl.textContent = `Found ${scenes.length} Landsat scenes covering this region:`;
         scenes.forEach(s => {
           const row = document.createElement("div");
           row.className = "scene-item";
@@ -1219,7 +1691,7 @@
               <strong>${s.mission} ${s.sensor} • ${s.date}</strong>
               <span>${s.id} • Cloud ${s.cloud_cover}%</span>
             </div>
-            <button class="primary" onclick="fetchAndApplyMapScene('${s.id}', this)">⚡ Fetch &amp; Apply</button>
+            <button class="primary" onclick="fetchAndApplyMapScene('${s.id}', this)">Fetch &amp; Apply</button>
           `;
           listEl.appendChild(row);
         });
@@ -1233,7 +1705,7 @@
     async function fetchAndApplyMapScene(itemId, btnEl) {
       const statusEl = document.getElementById("mapStatusText");
       if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Fetching..."; }
-      statusEl.textContent = `Downloading real Green, NIR, SWIR & RGB bands for ${itemId}...`;
+      statusEl.textContent = `Downloading Green, NIR, SWIR & RGB bands for ${itemId}...`;
 
       try {
         const url = `/api/fetch_scene?item=${encodeURIComponent(itemId)}&bbox=${encodeURIComponent(currentMapBboxStr)}`;
@@ -1247,16 +1719,15 @@
         else presets.unshift(newScene);
 
         selectPreset(newScene.id);
-        statusEl.textContent = `Loaded ${newScene.mission} (${newScene.date}) into Workbench!`;
+        statusEl.textContent = `Loaded ${newScene.mission} (${newScene.date}) into workbench.`;
         document.getElementById("landsat-lab").scrollIntoView({ behavior: "smooth" });
       } catch (err) {
         statusEl.textContent = `Fetch error: ${err.message}`;
       } finally {
-        if (btnEl) { btnEl.disabled = false; btnEl.textContent = "⚡ Fetch & Apply"; }
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Fetch & Apply"; }
       }
     }
 
-    // Drag-and-drop support for single-image upload zone
     function setupDragAndDrop() {
       const zone = document.getElementById("uploadZone");
       zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("dragover"); });
@@ -1270,7 +1741,6 @@
       });
     }
 
-    // Initialize everything on page load
     window.addEventListener("DOMContentLoaded", () => {
       renderPresetGrid();
       if (selectedPreset) selectPreset(selectedPreset.id);
